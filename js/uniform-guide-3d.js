@@ -89,6 +89,7 @@ window.__ug3d = 'started';
         { id: 'sta', name: "Scouter's Training Award", a: '#2e7d4f', b: '#e8c34a' },
         { id: 'dam', name: 'District Award of Merit', a: '#1f3f8f', b: '#e8c34a' }
     ];
+    var RELIGIOUS_WHY = 'Earned through a faith-based program, for example the United Methodist God and Me, God and Family, God and Church or God and Life emblems. Every faith shares the same youth knot: a silver knot on purple. The faith\'s own medal can be worn instead on formal occasions.';
     var LOOP_COLORS = { blue: '#2a5db0', green: '#1f5c3a', silver: '#b9c0c8', gold: '#c9a227' };
     var LOOP_NAMES = { blue: 'Blue loops: Cub Scouting', green: 'Forest green loops: Scouts BSA (troop)', silver: 'Silver loops: council, district and chartered organization representatives' };
     var NECKERCHIEF = { lion: '#e8b21c', tiger: '#ef7d1d', wolf: '#f2c51c', bear: '#73b5e6' };
@@ -224,9 +225,15 @@ window.__ug3d = 'started';
             return '<g filter="url(#ug-soft)"><rect x="-5" y="-12" width="10" height="9" fill="#6b3fa0"/><rect x="-1" y="-12" width="2" height="9" fill="#e9e3f5"/><circle cy="4" r="6" fill="#d9dde3" stroke="#8a8f96" stroke-width="1"/></g>';
         },
         knot: function (k) {
-            return '<g filter="url(#ug-soft)"><rect x="-11" y="-4.5" width="22" height="9" rx="1.5" fill="' + k.a + '"/>' +
-                '<path d="M-8 0 C-4 -5 4 5 8 0 M-8 0 C-4 5 4 -5 8 0" stroke="' + k.b + '" stroke-width="1.6" fill="none"/>' +
-                (k.c ? '<rect x="-11" y="2.5" width="22" height="2" fill="' + k.c + '"/>' : '') + '</g>';
+            // Square knot strip: two interlocked bights, two rope ends on each side
+            var rope = k.b, edge = 'rgba(0,0,0,.4)';
+            var A = 'M-10.5 -1.7 H0.4 C4.4 -1.7 4.4 1.7 0.4 1.7 H-10.5';   // left rope, bends back at the right
+            var B = 'M10.5 -1.7 H-0.4 C-4.4 -1.7 -4.4 1.7 -0.4 1.7 H10.5';  // right rope, bends back at the left
+            var over = 'M-0.8 1.7 H1.2 C2.6 1.7 3.6 1.1 3.9 0.2';             // left rope passes back over the right one
+            function strand(d, w) { return '<path d="' + d + '" stroke="' + edge + '" stroke-width="' + (w + 0.8) + '" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + rope + '" stroke-width="' + w + '" fill="none" stroke-linecap="round"/>'; }
+            return '<g filter="url(#ug-soft)"><rect x="-12" y="-5" width="24" height="10" rx="1.2" fill="' + k.a + '" stroke="' + rope + '" stroke-width=".8"/>' +
+                (k.c ? '<rect x="-11.6" y="2.6" width="23.2" height="2" fill="' + k.c + '"/>' : '') +
+                strand(A, 1.3) + strand(B, 1.3) + strand(over, 1.3) + '</g>';
         },
         office: function (r) {
             return P.circle(state.uniform === 'adult' && r.loop === 'blue' ? '#24447f' : '#d6c398', LOOP_COLORS[r.loop] === LOOP_COLORS.silver ? '#8a8f96' : LOOP_COLORS[r.loop], 15, r.short, r.loop === 'blue' ? '#e8c34a' : '#3d2f12');
@@ -341,8 +348,8 @@ window.__ug3d = 'started';
                     where: 'Centered below the left pocket.', why: 'The highest Cub Scout award. Scouts keep wearing it on the tan uniform as they move into a troop.' });
             }
             if (state.cubMedal) {
-                add({ id: 'medal', anchor: 'AbovePocket_L', dx: 0, dy: 0.01, w: 14, h: 26, svg: P.medal(), name: 'Religious emblem medal',
-                    where: 'Pinned immediately above the left pocket. No more than five medals at a time.', why: 'Earned through a faith-based program. Adults later wear it as a square knot.' });
+                add({ id: 'medal', anchor: 'AbovePocket_L', dx: 0, dy: 0.01, w: 26, h: 12, svg: P.knot({ a: '#5b2a86', b: '#d9dde3' }), name: 'Religious emblem square knot',
+                    where: 'Centered above the left pocket. Other square knots go beside it in rows of three.', why: RELIGIOUS_WHY });
             }
         }
 
@@ -363,8 +370,8 @@ window.__ug3d = 'started';
                     where: 'On the right pocket flap. It may not extend beyond the flap.', why: 'Shows membership in the Order of the Arrow, Scouting\'s honor society.' });
             }
             if (state.medal) {
-                add({ id: 'medal', anchor: 'AbovePocket_L', dx: 0, dy: 0.01, w: 14, h: 26, svg: P.medal(), name: 'Religious emblem medal',
-                    where: 'Pinned immediately above the left pocket. No more than five medals at a time.', why: 'Earned through a faith-based program.' });
+                add({ id: 'medal', anchor: 'AbovePocket_L', dx: 0, dy: 0.01, w: 26, h: 12, svg: P.knot({ a: '#5b2a86', b: '#d9dde3' }), name: 'Religious emblem square knot',
+                    where: 'Centered above the left pocket. Other square knots go beside it in rows of three.', why: RELIGIOUS_WHY });
             }
             if (state.sash !== 'none' && !aolScout) {
                 add({ id: 'sash', sash: state.sash, name: state.sash === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash',
