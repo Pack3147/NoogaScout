@@ -90,8 +90,8 @@ window.__ug3d = 'started';
         { id: 'dam', name: 'District Award of Merit', a: '#1f3f8f', b: '#e8c34a' }
     ];
     var RELIGIOUS_WHY = 'Earned through a faith-based program, for example the United Methodist God and Me, God and Family, God and Church or God and Life emblems. Every faith shares the same youth knot: a silver knot on purple. The faith\'s own medal can be worn instead on formal occasions.';
-    var LOOP_COLORS = { blue: '#2a5db0', green: '#1f5c3a', silver: '#b9c0c8', gold: '#c9a227' };
-    var LOOP_NAMES = { blue: 'Blue loops: Cub Scouting', green: 'Forest green loops: Scouts BSA (troop)', silver: 'Silver loops: council, district and chartered organization representatives' };
+    var LOOP_COLORS = { blue: '#2a5db0', green: '#5a6b2e', silver: '#b9c0c8', gold: '#c9a227' };
+    var LOOP_NAMES = { blue: 'Blue loops: Cub Scouting, including Webelos and Arrow of Light Scouts in the tan shirt', green: 'Olive green loops: Scouts BSA (all members of a troop)', silver: 'Silver loops: council, district and chartered organization representatives' };
     var NECKERCHIEF = { lion: '#e8b21c', tiger: '#ef7d1d', wolf: '#f2c51c', bear: '#73b5e6' };
     var UNIT_COLOR = { pack: '#1f4f9c', troop147: '#a3141e', troop1147: '#5b2a86' };
 
