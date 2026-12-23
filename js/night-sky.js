@@ -22,6 +22,7 @@
     var MAX_FPS = 30;           // smooth enough for a slow sky, easy on phone batteries
     var MILKY_WAY_STARS = 5000; // faint dots that make the Milky Way band
     var MILKY_WAY_GLOWS = 140;  // soft glow patches along the band
+    var FAINT_STARS = 6000;     // dim background stars across the whole sky
 
     var D2R = Math.PI / 180;
     var sinLat = Math.sin(LAT * D2R), cosLat = Math.cos(LAT * D2R);
@@ -103,6 +104,14 @@
         dust.push({
             cra: Math.cos(eq[0]), sra: Math.sin(eq[0]), cdec: Math.cos(eq[1]), sdec: Math.sin(eq[1]),
             alpha: 0.12 + Math.random() * 0.35, size: 0.5 + Math.random() * 0.7
+        });
+    }
+    // Faint stars spread over the whole sky, the ones you only see far from town
+    for (var f = 0; f < FAINT_STARS; f++) {
+        var fra = Math.random() * 6.283, fdec = Math.asin(Math.random() * 2 - 1);
+        dust.push({
+            cra: Math.cos(fra), sra: Math.sin(fra), cdec: Math.cos(fdec), sdec: Math.sin(fdec),
+            alpha: 0.08 + Math.random() * 0.3, size: 0.5 + Math.random() * 0.6
         });
     }
     var glows = [];
