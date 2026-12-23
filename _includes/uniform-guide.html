@@ -1,0 +1,65 @@
+{%- comment -%}
+  Uniform Guide. Pass unit (pack, troop147, troop1147) and number (3147, 147, 1147).
+{%- endcomment -%}
+<link rel="stylesheet" href="{{ base }}css/uniform-guide.css">
+<section id="uniform-guide" class="ug" data-unit="{{ include.unit }}" data-number="{{ include.number }}" aria-label="Interactive uniform guide">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <filter id="ug-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.55"/></filter>
+            <filter id="ug-blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="6"/></filter>
+            <filter id="ug-fabric" x="0" y="0" width="100%" height="100%">
+                <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="7" result="n"/>
+                <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0" result="grain"/>
+                <feComposite in="grain" in2="SourceGraphic" operator="in" result="g2"/>
+                <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g2"/></feMerge>
+            </filter>
+            <linearGradient id="ug-shade" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#000" stop-opacity=".32"/>
+                <stop offset=".18" stop-color="#000" stop-opacity=".06"/>
+                <stop offset=".45" stop-color="#fff" stop-opacity=".10"/>
+                <stop offset=".62" stop-color="#fff" stop-opacity=".04"/>
+                <stop offset=".84" stop-color="#000" stop-opacity=".10"/>
+                <stop offset="1" stop-color="#000" stop-opacity=".36"/>
+            </linearGradient>
+            <linearGradient id="ug-shade-side" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#fff" stop-opacity=".08"/>
+                <stop offset=".6" stop-color="#000" stop-opacity=".08"/>
+                <stop offset="1" stop-color="#000" stop-opacity=".38"/>
+            </linearGradient>
+            <linearGradient id="ug-sleeve" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#000" stop-opacity=".30"/>
+                <stop offset=".35" stop-color="#fff" stop-opacity=".16"/>
+                <stop offset=".55" stop-color="#fff" stop-opacity=".08"/>
+                <stop offset="1" stop-color="#000" stop-opacity=".38"/>
+            </linearGradient>
+            <linearGradient id="ug-pocket" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#000" stop-opacity=".16"/>
+                <stop offset=".25" stop-color="#000" stop-opacity="0"/>
+                <stop offset="1" stop-color="#000" stop-opacity=".08"/>
+            </linearGradient>
+            <pattern id="ug-plaid" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="12" height="12" fill="#1f5c3a"/>
+                <rect width="12" height="4" fill="#e2b43a" opacity=".85"/>
+                <rect width="4" height="12" fill="#b3202a" opacity=".7"/>
+            </pattern>
+        </defs>
+    </svg>
+
+    <div class="ug-stage" tabindex="0" aria-label="Uniform. Drag or use the left and right arrow keys to turn it.">
+        <div class="ug-glow"></div>
+        <div class="ug-turn"></div>
+        <div class="ug-views" role="group" aria-label="Turn the uniform">
+            <button type="button" data-view="front">Front</button>
+            <button type="button" data-view="left">Left sleeve</button>
+            <button type="button" data-view="back">Back</button>
+            <button type="button" data-view="right">Right sleeve</button>
+        </div>
+    </div>
+
+    <div class="ug-side">
+        <form class="ug-controls" onsubmit="return false"></form>
+        <div class="ug-info" aria-live="polite"></div>
+    </div>
+</section>
+<p class="ug-source">Placement follows Scouting America's Guide to Awards and Insignia and uniform inspection sheets. Patches are drawn as simple shapes and colors, not the official artwork. Check the current guide or ask a leader when in doubt.</p>
+<script src="{{ base }}js/uniform-guide.js" defer></script>

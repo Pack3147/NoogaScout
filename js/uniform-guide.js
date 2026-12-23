@@ -1,0 +1,688 @@
+/*
+ * NoogaScout Uniform Guide
+ * An illustrated uniform that turns (front, left sleeve, back, right sleeve).
+ * Pick a uniform, tick ranks and awards, and each one appears in its place.
+ * Pins point to each item; tap one to learn where it goes and why.
+ *
+ * Patches are plain shapes and colors only. They are not copies of the
+ * official emblem artwork.
+ * Placement follows Scouting America's Guide to Awards and Insignia and the
+ * uniform inspection sheets (2024 to 2025 editions).
+ */
+(function () {
+    'use strict';
+    var root = document.getElementById('uniform-guide');
+    if (!root) { return; }
+
+    var UNIT = root.getAttribute('data-unit') || 'pack';          // pack, troop147, troop1147
+    var UNIT_NUMBER = root.getAttribute('data-number') || '3147';
+    var stillMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ---------------------------------------------------------------- data
+    var CUB_RANKS = [
+        { id: 'lion', name: 'Lion', grade: 'kindergarten', color: '#e8b21c' },
+        { id: 'tiger', name: 'Tiger', grade: '1st grade', color: '#ef7d1d' },
+        { id: 'wolf', name: 'Wolf', grade: '2nd grade', color: '#d23b30' },
+        { id: 'bear', name: 'Bear', grade: '3rd grade', color: '#3a86c8' }
+    ];
+    var SCOUT_RANKS = [
+        { id: 'aol', name: 'Arrow of Light Scout', short: 'AOL' },
+        { id: 'scout', name: 'Scout', short: 'S' },
+        { id: 'tenderfoot', name: 'Tenderfoot', short: 'T' },
+        { id: 'second', name: 'Second Class', short: '2C' },
+        { id: 'first', name: 'First Class', short: '1C' },
+        { id: 'star', name: 'Star', short: '' },
+        { id: 'life', name: 'Life', short: '' },
+        { id: 'eagle', name: 'Eagle Scout', short: '' }
+    ];
+    var POSITIONS = [
+        { id: 'none', name: 'None' },
+        { id: 'spl', name: 'Senior Patrol Leader', short: 'SPL', ring: '#c9a227' },
+        { id: 'aspl', name: 'Assistant Senior Patrol Leader', short: 'ASPL', ring: '#c9a227' },
+        { id: 'pl', name: 'Patrol Leader', short: 'PL', ring: '#2e7d4f' },
+        { id: 'scribe', name: 'Scribe', short: 'SCR', ring: '#2e7d4f' },
+        { id: 'qm', name: 'Quartermaster', short: 'QM', ring: '#2e7d4f' },
+        { id: 'denchief', name: 'Den Chief', short: 'DC', ring: '#2a5db0' }
+    ];
+    var ROLES = [
+        { id: 'cubmaster', name: 'Cubmaster', short: 'CM', loop: 'blue' },
+        { id: 'denleader', name: 'Den Leader', short: 'DL', loop: 'blue' },
+        { id: 'packcc', name: 'Pack Committee Chair', short: 'CC', loop: 'blue' },
+        { id: 'scoutmaster', name: 'Scoutmaster', short: 'SM', loop: 'green' },
+        { id: 'asm', name: 'Assistant Scoutmaster', short: 'ASM', loop: 'green' },
+        { id: 'troopcc', name: 'Troop Committee Chair', short: 'CC', loop: 'green' },
+        { id: 'tcm', name: 'Troop Committee Member', short: 'MC', loop: 'green' },
+        { id: 'cor', name: 'Chartered Organization Rep', short: 'COR', loop: 'silver' }
+    ];
+    var KNOTS = [
+        { id: 'eagle', name: 'Eagle Scout', a: '#b3202a', b: '#ffffff', c: '#1f3f8f' },
+        { id: 'aol', name: 'Arrow of Light', a: '#2a5db0', b: '#e8c34a' },
+        { id: 'relyouth', name: 'Religious Emblem (youth)', a: '#6b3fa0', b: '#e9e3f5' },
+        { id: 'reladult', name: 'Religious Emblem (adult)', a: '#e9e3f5', b: '#6b3fa0' },
+        { id: 'sta', name: "Scouter's Training Award", a: '#2e7d4f', b: '#e8c34a' },
+        { id: 'dam', name: 'District Award of Merit', a: '#1f3f8f', b: '#e8c34a' }
+    ];
+    var LOOP_COLORS = { blue: '#2a5db0', green: '#1f5c3a', silver: '#b9c0c8', gold: '#c9a227' };
+    var LOOP_NAMES = { blue: 'Blue loops: Cub Scouting', green: 'Forest green loops: Scouts BSA (troop)', silver: 'Silver loops: council, district and chartered organization representatives' };
+    var NECKERCHIEF = { lion: '#e8b21c', tiger: '#ef7d1d', wolf: '#f2c51c', bear: '#73b5e6' };
+    var UNIT_COLOR = { pack: '#1f4f9c', troop147: '#a3141e', troop1147: '#5b2a86' };
+
+    var SHIRT = {
+        cub: { fill: '#24447f', dark: '#16305c', light: '#3a5d9c', stitch: '#0f2347' },
+        tan: { fill: '#c6b086', dark: '#a58f66', light: '#dccaa2', stitch: '#8c7650' }
+    };
+
+    // --------------------------------------------------------------- state
+    var state = {
+        uniform: UNIT === 'pack' ? 'cub' : 'scout',
+        cubRanks: { lion: true, tiger: true, wolf: false, bear: false },
+        webelos: false, cubAol: false, den: '3', denner: false, cubMedal: false,
+        rank: UNIT === 'pack' ? 'aol' : 'first', aolEarned: true, patrol: true, position: 'none',
+        oa: false, sash: 'none', medal: false, kerchief: true,
+        role: UNIT === 'pack' ? 'cubmaster' : 'scoutmaster', trained: true,
+        knots: { eagle: true }, woodbadge: false, adultOa: false
+    };
+    var selected = null, lastIds = {};
+
+    // ------------------------------------------------------------- helpers
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function rankById(id) { for (var i = 0; i < SCOUT_RANKS.length; i++) { if (SCOUT_RANKS[i].id === id) { return SCOUT_RANKS[i]; } } return null; }
+    function find(list, id) { for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } } return list[0]; }
+    function isTan() { return state.uniform !== 'cub'; }
+    function numberFor() { return (state.uniform === 'cub' || (state.uniform === 'scout' && state.rank === 'aol')) ? (UNIT === 'pack' ? UNIT_NUMBER : '3147') : UNIT_NUMBER; }
+    function loopColor() {
+        if (state.uniform === 'adult') { return find(ROLES, state.role).loop; }
+        if (state.uniform === 'scout') { return state.rank === 'aol' ? 'blue' : 'green'; }
+        return null;
+    }
+
+    // ------------------------------------------------------ patch drawings
+    // Each returns SVG centered on 0,0. The "soft" filter keeps them gentle.
+    function stitched(shape, fill, edge) {
+        return '<g filter="url(#ug-soft)">' + shape.replace('FILL', fill).replace('EDGE', edge) + '</g>';
+    }
+    var P = {
+        diamond: function (fill, edge, s) {
+            s = s || 17;
+            return stitched('<path d="M0 -' + s + ' L' + s + ' 0 L0 ' + s + ' L-' + s + ' 0 Z" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', fill, edge) +
+                '<path d="M0 -' + (s - 6) + ' L' + (s - 6) + ' 0 L0 ' + (s - 6) + ' L-' + (s - 6) + ' 0 Z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>';
+        },
+        oval: function (fill, edge, w, h) {
+            return stitched('<ellipse rx="' + w + '" ry="' + h + '" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', fill, edge) +
+                '<ellipse rx="' + (w - 6) + '" ry="' + (h - 6) + '" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/>';
+        },
+        circle: function (fill, edge, r, text, ink) {
+            return stitched('<circle r="' + r + '" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', fill, edge) +
+                '<circle r="' + (r - 5) + '" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1"/>' +
+                (text ? '<text y="3.5" text-anchor="middle" font-size="' + (text.length > 2 ? 7.5 : 10) + '" font-weight="700" fill="' + (ink || '#3d2f12') + '" font-family="Arial,sans-serif">' + esc(text) + '</text>' : '');
+        },
+        star: function () {
+            return P.circle('#d9c79c', '#b48a1e', 16) +
+                '<path d="M0 -10 L2.9 -3.1 L10 -3.1 L4.3 1.2 L6.4 8.1 L0 4 L-6.4 8.1 L-4.3 1.2 L-10 -3.1 L-2.9 -3.1 Z" fill="#c99a1e" filter="url(#ug-soft)"/>';
+        },
+        heart: function () {
+            return stitched('<path d="M0 14 C-20 0 -18 -16 -8 -15 C-4 -15 -1 -12 0 -9 C1 -12 4 -15 8 -15 C18 -16 20 0 0 14 Z" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', '#b3202a', '#d4a52a');
+        },
+        eagle: function () {
+            return stitched('<rect x="-20" y="-13" width="40" height="26" rx="6" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', '#b3202a', '#e8e8e8') +
+                '<g filter="url(#ug-soft)"><rect x="-13" y="-3" width="26" height="4" fill="#ffffff"/><rect x="-13" y="2" width="26" height="4" fill="#1f3f8f"/></g>';
+        },
+        aol: function () {
+            return stitched('<rect x="-22" y="-12" width="44" height="24" rx="4" fill="FILL" stroke="EDGE" stroke-width="3"/>', '#d9c79c', '#2a5db0') +
+                '<path d="M-14 0 H12 M8 -4 L13 0 L8 4" fill="none" stroke="#c99a1e" stroke-width="2.2" filter="url(#ug-soft)"/>';
+        },
+        aolPin: function () {
+            return '<g filter="url(#ug-soft)"><circle r="6" fill="#e0c25a" stroke="#8a6a12" stroke-width="1.2"/><path d="M-4 0 H3 M1 -2 L4 0 L1 2" stroke="#6d530d" stroke-width="1.2" fill="none"/></g>';
+        },
+        webelos: function () {
+            return P.oval('#1f5c3a', '#e2b43a', 23, 15) + '<g filter="url(#ug-soft)"><rect x="-12" y="-2" width="24" height="4" fill="#e2b43a"/><rect x="-12" y="3" width="24" height="3" fill="#b3202a"/></g>';
+        },
+        crest: function () {
+            return stitched('<circle r="12" fill="FILL" stroke="EDGE" stroke-width="2"/>', '#5a2a86', '#ffffff') +
+                '<circle r="7" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2" filter="url(#ug-soft)"/>';
+        },
+        nameplate: function () {
+            return '<g><rect x="-22" y="-6" width="44" height="12" rx="2" fill="#141414"/><rect x="-22" y="-6" width="44" height="3" rx="1" fill="rgba(255,255,255,.15)"/>' +
+                '<text y="3" text-anchor="middle" font-size="7" fill="#fff" font-family="Arial,sans-serif" letter-spacing=".4">YOUR NAME</text></g>';
+        },
+        strip: function (cub) {
+            return stitched('<rect x="-28" y="-5.5" width="56" height="11" rx="2" fill="FILL" stroke="EDGE" stroke-width="1.5"/>', cub ? '#24447f' : '#d6c398', cub ? '#e8c34a' : '#b3202a') +
+                '<text y="3" text-anchor="middle" font-size="6.6" font-weight="700" fill="' + (cub ? '#e8c34a' : '#b3202a') + '" font-family="Arial,sans-serif" letter-spacing=".6">' + (cub ? 'CUB SCOUTS' : 'SCOUTING AMERICA') + '</text>';
+        },
+        flag: function (flip) {
+            var s = '<g filter="url(#ug-soft)"' + (flip ? ' transform="scale(-1,1)"' : '') + '><rect x="-17" y="-11" width="34" height="22" fill="#fff" stroke="#d8d8d8" stroke-width="1"/>';
+            for (var i = 0; i < 7; i++) { s += '<rect x="-17" y="' + (-11 + i * 3.4) + '" width="34" height="1.7" fill="#b3202a"/>'; }
+            s += '<rect x="-17" y="-11" width="14" height="12" fill="#1f3f8f"/>';
+            for (var r = 0; r < 3; r++) { for (var c = 0; c < 4; c++) { s += '<circle cx="' + (-15 + c * 3.4) + '" cy="' + (-8.5 + r * 3.4) + '" r=".7" fill="#fff"/>'; } }
+            return s + '</g>';
+        },
+        council: function () {
+            return stitched('<path d="M-22 -10 Q0 -20 22 -10 L20 12 Q0 16 -20 12 Z" fill="FILL" stroke="EDGE" stroke-width="2"/>', '#e9e2cf', '#b3202a') +
+                '<path d="M-14 4 L-6 -4 L0 2 L6 -6 L14 4 Z" fill="#2e7d4f" filter="url(#ug-soft)"/>' +
+                '<text y="12" text-anchor="middle" font-size="5" font-weight="700" fill="#b3202a" font-family="Arial,sans-serif">COUNCIL</text>';
+        },
+        numerals: function (num, cub) {
+            var w = 11, s = '', x0 = -(num.length * w) / 2 + w / 2;
+            for (var i = 0; i < num.length; i++) {
+                s += '<g transform="translate(' + (x0 + i * w) + ' 0)"><rect x="-5" y="-7" width="10" height="14" rx="1.5" fill="' + (cub ? '#e8c34a' : '#b3202a') + '"/>' +
+                    '<text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="' + (cub ? '#16305c' : '#fff') + '" font-family="Arial,sans-serif">' + num[i] + '</text></g>';
+            }
+            return s;
+        },
+        den: function (n) {
+            return '<g><rect x="-7" y="-8" width="14" height="16" rx="2" fill="#e8c34a"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="700" fill="#16305c" font-family="Arial,sans-serif">' + esc(n) + '</text></g>';
+        },
+        flap: function (fill, edge) {
+            return stitched('<path d="M-34 -10 H34 V2 L0 12 L-34 2 Z" fill="FILL" stroke="EDGE" stroke-width="2"/>', fill, edge);
+        },
+        medal: function () {
+            return '<g filter="url(#ug-soft)"><rect x="-5" y="-12" width="10" height="9" fill="#6b3fa0"/><rect x="-1" y="-12" width="2" height="9" fill="#e9e3f5"/><circle cy="4" r="6" fill="#d9dde3" stroke="#8a8f96" stroke-width="1"/></g>';
+        },
+        knot: function (k) {
+            return '<g filter="url(#ug-soft)"><rect x="-11" y="-4.5" width="22" height="9" rx="1.5" fill="' + k.a + '"/>' +
+                '<path d="M-8 0 C-4 -5 4 5 8 0 M-8 0 C-4 5 4 -5 8 0" stroke="' + k.b + '" stroke-width="1.6" fill="none"/>' +
+                (k.c ? '<rect x="-11" y="2.5" width="22" height="2" fill="' + k.c + '"/>' : '') + '</g>';
+        },
+        office: function (r) {
+            return P.circle(state.uniform === 'adult' && r.loop === 'blue' ? '#24447f' : '#d6c398', LOOP_COLORS[r.loop] === LOOP_COLORS.silver ? '#8a8f96' : LOOP_COLORS[r.loop], 15, r.short, r.loop === 'blue' ? '#e8c34a' : '#3d2f12');
+        },
+        trained: function () {
+            return '<g><rect x="-14" y="-4.5" width="28" height="9" rx="1.5" fill="#d6c398" stroke="#b3202a" stroke-width="1.2"/><text y="3" text-anchor="middle" font-size="6" font-weight="700" fill="#b3202a" font-family="Arial,sans-serif">TRAINED</text></g>';
+        },
+        flapColor: function () { return P.flap('#1f3f8f', '#e8c34a'); },
+        patrol: function (aol) { return P.circle(aol ? '#2a5db0' : '#d6c398', aol ? '#e8c34a' : '#2e7d4f', 14, 'PATROL', aol ? '#fff' : '#2e7d4f'); }
+    };
+
+    // ------------------------------------------------------------ items
+    // Every item: view (front, left, back, right), x, y, svg, name, where, why.
+    function items() {
+        var list = [], cub = state.uniform === 'cub', tan = isTan();
+        function add(o) { list.push(o); }
+
+        // Front of shirt (viewer's right is the wearer's LEFT side)
+        add({ id: 'crest', view: 'front', x: 253, y: state.uniform === 'adult' ? 146 : 158, svg: P.crest(), name: 'World Crest',
+            where: 'Centered over the left pocket, halfway between the shoulder seam and the top of the pocket.',
+            why: 'Worn by every registered youth member and adult leader to show membership in world Scouting.' });
+        add({ id: 'strip', view: 'front', x: 147, y: 197, svg: P.strip(cub), name: 'Program strip',
+            where: 'Directly above the right pocket. Most shirts come with it sewn on.',
+            why: 'Identifies the program. The name plate and any interpreter strip or jamboree patch sit above it.' });
+        add({ id: 'name', view: 'front', x: 147, y: 182, svg: P.nameplate(), name: 'Name plate',
+            where: 'Centered above the program strip, over the right pocket.',
+            why: 'Optional, but handy at camp and big events.' });
+
+        if (cub) {
+            var slot = 0, pos = [[-17, -18], [17, -18], [-17, 18], [17, 18]];
+            if (state.webelos) {
+                add({ id: 'webelos', view: 'front', x: 253, y: 258, svg: P.webelos(), name: 'Webelos badge',
+                    where: 'Centered on the left pocket.', why: 'Rank badge for 4th graders. It is designed for the tan shirt but can be worn on the blue one.' });
+            } else {
+                CUB_RANKS.forEach(function (r) {
+                    if (!state.cubRanks[r.id]) { return; }
+                    var p = pos[slot++];
+                    add({ id: 'cub-' + r.id, view: 'front', x: 253 + p[0], y: 258 + p[1], svg: P.diamond(r.color, '#f3e2a6', 16), name: r.name + ' badge',
+                        where: 'Left pocket, patch position ' + slot + ' of 4, in the order earned.', why: 'Earned in ' + r.grade + '. Earlier rank badges stay on as new ones are added.' });
+                });
+            }
+            if (state.cubAol) {
+                add({ id: 'aol-cloth', view: 'front', x: 253, y: 322, svg: P.aol(), name: 'Arrow of Light badge',
+                    where: 'Centered below the left pocket.', why: 'The highest Cub Scout award. Scouts keep wearing it on the tan uniform as they move into a troop.' });
+            }
+            if (state.cubMedal) {
+                add({ id: 'medal', view: 'front', x: 253, y: 196, svg: P.medal(), name: 'Religious emblem medal',
+                    where: 'Pinned immediately above the left pocket. No more than five medals at a time.', why: 'Earned through a faith-based program. Adults later wear it as a square knot.' });
+            }
+            if (state.denner) {
+                add({ id: 'denner', view: 'front', x: 270, y: 108, svg: '<path d="M-22 -24 C-8 -2 6 10 12 28 M-18 -26 C-4 -4 10 8 16 26" stroke="#e8c34a" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#ug-soft)"/>', name: 'Denner cord',
+                    where: 'Over the left shoulder, under the shoulder strap.', why: 'Double cord for the den chief helper (denner), single cord for the assistant denner.' });
+            }
+            if (state.kerchief) {
+                var top = 'lion';
+                CUB_RANKS.forEach(function (r) { if (state.cubRanks[r.id]) { top = r.id; } });
+                add({ id: 'kerchief', view: 'front', x: 200, y: 112, z: -1, svg: kerchiefFront(state.webelos ? 'plaid' : NECKERCHIEF[top]), name: 'Neckerchief and slide',
+                    where: 'Rolled, worn around the collar and held with a slide.', why: state.webelos ? 'Webelos wear a plaid neckerchief.' : 'Each Cub Scout rank has its own neckerchief color. This shows the ' + find(CUB_RANKS, top).name + ' color.' });
+            }
+        }
+
+        if (state.uniform === 'scout') {
+            var rk = rankById(state.rank), aolScout = state.rank === 'aol';
+            if (!aolScout) {
+                var badge = { star: P.star(), life: P.heart(), eagle: P.eagle() }[rk.id] || P.circle('#d9c79c', '#b48a1e', 16, rk.short);
+                add({ id: 'rank', view: 'front', x: 253, y: 258, svg: badge, name: rk.name + ' rank badge',
+                    where: 'Centered on the left pocket. Only the current rank is worn.', why: 'Shows where the Scout is on the trail to Eagle.' });
+            }
+            if (aolScout || state.aolEarned) {
+                add({ id: 'aol', view: 'front', x: 253, y: 322, svg: aolScout ? P.aolPin() : P.aol(), name: aolScout ? 'Arrow of Light pin' : 'Arrow of Light badge',
+                    where: 'Centered below the left pocket.', why: aolScout ? 'Arrow of Light Scouts wear the metal pin below the pocket until they earn the cloth badge.' : 'Scouts who earned Arrow of Light as Cub Scouts keep wearing it on the tan uniform, even as adults (as a square knot).' });
+            }
+            if (state.oa && !aolScout) {
+                add({ id: 'oa', view: 'front', x: 147, y: 222, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
+                    where: 'On the right pocket flap. It may not extend beyond the flap.', why: 'Shows membership in the Order of the Arrow, Scouting\'s honor society.' });
+            }
+            if (state.medal) {
+                add({ id: 'medal', view: 'front', x: 253, y: 196, svg: P.medal(), name: 'Religious emblem medal',
+                    where: 'Pinned immediately above the left pocket. No more than five medals at a time.', why: 'Earned through a faith-based program.' });
+            }
+            if (state.sash !== 'none' && !aolScout) {
+                add({ id: 'sash', view: 'front', x: 182, y: 262, z: 5, svg: sashFront(state.sash), name: state.sash === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash',
+                    where: 'Over the right shoulder, ' + (state.sash === 'merit' ? 'under or over the shoulder strap, ' : 'under the shoulder strap, ') + 'diagonally across the chest to the left hip.',
+                    why: 'Only one sash at a time, and never worn on the belt. It is for formal occasions.' });
+            }
+            if (state.kerchief) {
+                add({ id: 'kerchief', view: 'front', x: 200, y: 112, z: -1, svg: kerchiefFront(aolScout ? UNIT_COLOR.pack : UNIT_COLOR[UNIT] || UNIT_COLOR.troop147), name: 'Neckerchief and slide',
+                    where: 'Rolled, worn around the collar and held with a slide.', why: 'Each troop picks its own neckerchief. The color here is a stand-in.' });
+            }
+        }
+
+        if (state.uniform === 'adult') {
+            var chosen = KNOTS.filter(function (k) { return state.knots[k.id]; });
+            chosen.forEach(function (k, i) {
+                var row = Math.floor(i / 3), col = i % 3, inRow = Math.min(3, chosen.length - row * 3);
+                add({ id: 'knot-' + k.id, view: 'front', x: 253 + (col - (inRow - 1) / 2) * 24, y: 196 - row * 11, svg: P.knot(k), name: k.name + ' square knot',
+                    where: 'Centered above the left pocket in rows of three.', why: 'Adults wear square knots in place of the youth awards they earned or the adult recognitions they received.' });
+            });
+            if (state.adultOa) {
+                add({ id: 'oa', view: 'front', x: 147, y: 222, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
+                    where: 'On the right pocket flap.', why: 'Shows membership in the Order of the Arrow.' });
+            }
+            if (state.woodbadge) {
+                add({ id: 'woodbadge', view: 'front', x: 200, y: 140, z: 2, svg: woodBadge(), name: 'Wood Badge beads',
+                    where: 'Worn around the neck on a leather thong, with the Wood Badge neckerchief and woggle.', why: 'Earned by finishing Wood Badge, Scouting\'s advanced leadership course.' });
+            } else if (state.kerchief) {
+                add({ id: 'kerchief', view: 'front', x: 200, y: 112, z: -1, svg: kerchiefFront(UNIT_COLOR[UNIT]), name: 'Neckerchief and slide',
+                    where: 'Optional for adults. Leaders often match the unit neckerchief.', why: 'The color here is a stand-in for your unit\'s own neckerchief.' });
+            }
+        }
+
+        // Shoulder loops (tan shirt only)
+        var lc = loopColor();
+        if (lc) {
+            var loopInfo = { name: 'Shoulder loops', where: 'On both shoulder straps (epaulets).', why: LOOP_NAMES[lc] + '. The color shows the program the wearer serves in.' };
+            add(Object.assign({ id: 'loop-l', view: 'front', x: 272, y: 80, svg: loop(lc, 1) }, loopInfo));
+            add(Object.assign({ id: 'loop-r', view: 'front', x: 128, y: 80, svg: loop(lc, -1), nopin: true }, loopInfo));
+        }
+
+        // Left sleeve (wearer's left)
+        add({ id: 'council', view: 'left', x: 200, y: 136, svg: P.council(), name: 'Council shoulder emblem',
+            where: 'Left sleeve, position 1, snug against the shoulder seam.', why: 'Shows your local council. Ours is the Great Smoky Mountain Council.' });
+        add({ id: 'numerals', view: 'left', x: 200, y: 163, svg: P.numerals(numberFor(), cub), name: 'Unit numerals',
+            where: 'Left sleeve, position 2, touching the council emblem.', why: 'Your Pack or Troop number.' });
+        if (state.uniform === 'scout' && state.position !== 'none' && state.rank !== 'aol') {
+            var po = find(POSITIONS, state.position);
+            add({ id: 'position', view: 'left', x: 200, y: 200, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: po.name + ' badge',
+                where: 'Left sleeve, position 3, about 4 inches below the shoulder seam.', why: 'Shows the leadership role the Scout holds right now.' });
+        }
+        if (state.uniform === 'adult') {
+            var role = find(ROLES, state.role);
+            add({ id: 'office', view: 'left', x: 200, y: 200, svg: P.office(role), name: role.name + ' badge of office',
+                where: 'Left sleeve, position 3.', why: 'Shows the leader\'s registered position.' });
+            if (state.trained) {
+                add({ id: 'trained', view: 'left', x: 200, y: 222, svg: P.trained(), name: 'Trained emblem',
+                    where: 'Directly below and touching the badge of office.', why: 'Shows the leader finished the training for that position.' });
+            }
+        }
+
+        // Right sleeve (wearer's right)
+        add({ id: 'flag', view: 'right', x: 200, y: 134, svg: P.flag(true), name: 'U.S. flag',
+            where: 'Right sleeve, position 1, centered just below the shoulder seam.', why: 'Comes sewn on most shirts. The stars face forward, as if the flag were moving ahead.' });
+        if (cub) {
+            add({ id: 'den', view: 'right', x: 200, y: 157, svg: P.den(state.den), name: 'Den number',
+                where: 'Right sleeve, position 2, directly below and touching the flag.', why: 'Shows which den the Scout belongs to.' });
+        }
+        if (state.uniform === 'scout' && state.patrol) {
+            add({ id: 'patrol', view: 'right', x: 200, y: 166, svg: P.patrol(state.rank === 'aol'), name: state.rank === 'aol' ? 'Arrow of Light patrol emblem' : 'Patrol emblem',
+                where: 'Right sleeve, below the U.S. flag.', why: 'Each patrol picks its own emblem and name.' });
+        }
+
+        // Back
+        if (state.uniform === 'scout' && state.sash !== 'none' && state.rank !== 'aol') {
+            add({ id: 'sash-back', view: 'back', x: 218, y: 262, svg: sashBack(state.sash), name: state.sash === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash', nopin: true,
+                where: 'Crosses from the right shoulder to the left hip.', why: 'Merit badges may go on the back of the sash once the front is full.' });
+        }
+
+        return list.sort(function (a, b) { return (a.z || 0) - (b.z || 0); });
+    }
+
+    function loop(color, dir) {
+        return '<g transform="rotate(' + (dir * 16) + ')" filter="url(#ug-soft)"><rect x="-14" y="-6" width="28" height="12" rx="3" fill="' + LOOP_COLORS[color] + '"/>' +
+            '<rect x="-14" y="-6" width="28" height="4" rx="2" fill="rgba(255,255,255,.18)"/></g>';
+    }
+    function kerchiefFront(color) {
+        var fill = color === 'plaid' ? 'url(#ug-plaid)' : color;
+        return '<g filter="url(#ug-soft)"><path d="M-36 -46 Q0 -30 36 -46 L28 -34 Q0 -18 -28 -34 Z" fill="' + fill + '" opacity=".95"/>' +
+            '<path d="M-10 -24 L-24 52 L-6 46 Z M10 -24 L24 52 L6 46 Z" fill="' + fill + '"/>' +
+            '<path d="M-10 -24 L-24 52 M10 -24 L24 52" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/>' +
+            '<ellipse cx="0" cy="-14" rx="11" ry="9" fill="#d8b04a" stroke="#8a6a12" stroke-width="1.5"/></g>';
+    }
+    function sashFront(kind) {
+        var c = kind === 'merit' ? '#2f5e3a' : '#f4f1ea', s = '<g filter="url(#ug-soft)"><path d="M-102 -184 L-78 -190 L112 196 L88 202 Z" fill="' + c + '" stroke="rgba(0,0,0,.2)"/>';
+        if (kind === 'merit') {
+            var cols = ['#c0392b', '#2a5db0', '#e8c34a', '#2e7d4f', '#8e44ad', '#e67e22'];
+            for (var i = 0; i < 6; i++) { var t = 0.12 + i * 0.14; s += '<circle cx="' + (-90 + 190 * t) + '" cy="' + (-187 + 386 * t) + '" r="7.5" fill="' + cols[i] + '" stroke="#e8e2cf" stroke-width="1.5"/>'; }
+        } else {
+            s += '<path d="M-58 -142 L44 63" stroke="#b3202a" stroke-width="8"/>';
+        }
+        return s + '</g>';
+    }
+    function sashBack(kind) {
+        var c = kind === 'merit' ? '#2f5e3a' : '#f4f1ea';
+        return '<g filter="url(#ug-soft)"><path d="M78 -190 L102 -184 L-88 202 L-112 196 Z" fill="' + c + '" stroke="rgba(0,0,0,.2)"/>' +
+            (kind === 'merit' ? '' : '<path d="M58 -142 L-44 63" stroke="#b3202a" stroke-width="8"/>') + '</g>';
+    }
+    function woodBadge() {
+        return '<g filter="url(#ug-soft)"><path d="M-30 -78 Q-14 -10 -8 8 M30 -78 Q14 -10 8 8" stroke="#6b4a2a" stroke-width="2" fill="none"/>' +
+            '<rect x="-12" y="6" width="6" height="16" rx="3" fill="#a87a4a" stroke="#6b4a2a"/><rect x="6" y="6" width="6" height="16" rx="3" fill="#a87a4a" stroke="#6b4a2a"/></g>';
+    }
+
+    // ------------------------------------------------------ shirt drawings
+    function shirtFront(c, tan) {
+        return '<g filter="url(#ug-fabric)">' +
+            // sleeves and body
+            '<path d="M160 58 Q132 66 108 78 Q70 104 42 196 Q62 210 86 214 L98 168 Q96 320 100 468 Q200 478 300 468 Q304 320 302 168 L314 214 Q338 210 358 196 Q330 104 292 78 Q268 66 240 58 Q220 70 200 92 Q180 70 160 58 Z" fill="' + c.fill + '"/>' +
+            '<path d="M160 58 Q132 66 108 78 Q70 104 42 196 Q62 210 86 214 L98 168 Q96 320 100 468 Q200 478 300 468 Q304 320 302 168 L314 214 Q338 210 358 196 Q330 104 292 78 Q268 66 240 58 Q220 70 200 92 Q180 70 160 58 Z" fill="url(#ug-shade)"/>' +
+            '</g>' +
+            // seams and sleeve hems
+            '<path d="M108 78 Q100 124 98 168 M292 78 Q300 124 302 168" stroke="' + c.dark + '" stroke-width="2" fill="none"/>' +
+            '<path d="M46 184 Q64 198 88 202 M354 184 Q336 198 312 202" stroke="' + c.stitch + '" stroke-width="1.2" stroke-dasharray="3 3" fill="none"/>' +
+            // epaulets
+            '<path d="M158 66 L112 84 L116 94 L160 76 Z M242 66 L288 84 L284 94 L240 76 Z" fill="' + c.dark + '" opacity=".55"/>' +
+            // placket and buttons
+            '<path d="M194 92 V468 M206 92 V468" stroke="' + c.dark + '" stroke-width="1.5"/>' +
+            [126, 176, 226, 276, 326, 376, 426].map(function (y) { return '<circle cx="200" cy="' + y + '" r="3.2" fill="' + c.light + '" stroke="' + c.stitch + '"/>'; }).join('') +
+            // pockets
+            pocket(147, c) + pocket(253, c) +
+            // collar
+            '<path d="M160 58 Q178 74 200 92 L176 108 Q160 86 150 64 Z" fill="' + c.light + '" stroke="' + c.dark + '" stroke-width="1.5"/>' +
+            '<path d="M240 58 Q222 74 200 92 L224 108 Q240 86 250 64 Z" fill="' + c.light + '" stroke="' + c.dark + '" stroke-width="1.5"/>' +
+            '<path d="M160 58 Q200 46 240 58" stroke="' + c.dark + '" stroke-width="3" fill="none"/>';
+    }
+    function pocket(cx, c) {
+        return '<g><rect x="' + (cx - 34) + '" y="212" width="68" height="88" rx="4" fill="' + c.fill + '" stroke="' + c.dark + '" stroke-width="1.5"/>' +
+            '<rect x="' + (cx - 34) + '" y="212" width="68" height="88" rx="4" fill="url(#ug-pocket)"/>' +
+            '<path d="M' + cx + ' 222 V300" stroke="' + c.dark + '" stroke-width="1" opacity=".6"/>' +
+            '<rect x="' + (cx - 30) + '" y="216" width="60" height="80" rx="3" fill="none" stroke="' + c.stitch + '" stroke-width="1" stroke-dasharray="3 3"/>' +
+            '<path d="M' + (cx - 35) + ' 208 H' + (cx + 35) + ' V222 L' + cx + ' 234 L' + (cx - 35) + ' 222 Z" fill="' + c.light + '" stroke="' + c.dark + '" stroke-width="1.5"/>' +
+            '<circle cx="' + cx + '" cy="226" r="3" fill="' + c.light + '" stroke="' + c.stitch + '"/></g>';
+    }
+    function shirtBack(c) {
+        return '<g filter="url(#ug-fabric)">' +
+            '<path d="M160 58 Q132 66 108 78 Q70 104 42 196 Q62 210 86 214 L98 168 Q96 320 100 468 Q200 478 300 468 Q304 320 302 168 L314 214 Q338 210 358 196 Q330 104 292 78 Q268 66 240 58 Q200 66 160 58 Z" fill="' + c.fill + '"/>' +
+            '<path d="M160 58 Q132 66 108 78 Q70 104 42 196 Q62 210 86 214 L98 168 Q96 320 100 468 Q200 478 300 468 Q304 320 302 168 L314 214 Q338 210 358 196 Q330 104 292 78 Q268 66 240 58 Q200 66 160 58 Z" fill="url(#ug-shade)"/></g>' +
+            '<path d="M108 78 Q100 124 98 168 M292 78 Q300 124 302 168" stroke="' + c.dark + '" stroke-width="2" fill="none"/>' +
+            '<path d="M104 120 Q200 132 296 120" stroke="' + c.dark + '" stroke-width="1.5" fill="none"/>' +
+            '<path d="M104 124 Q200 136 296 124" stroke="' + c.stitch + '" stroke-width="1" stroke-dasharray="3 3" fill="none"/>' +
+            '<path d="M200 136 V468" stroke="' + c.dark + '" stroke-width="1" opacity=".35"/>' +
+            '<path d="M158 66 L112 84 L116 94 L160 76 Z M242 66 L288 84 L284 94 L240 76 Z" fill="' + c.dark + '" opacity=".55"/>' +
+            '<path d="M160 58 Q200 44 240 58 L238 70 Q200 58 162 70 Z" fill="' + c.light + '" stroke="' + c.dark + '" stroke-width="1.5"/>';
+    }
+    // Side view: front of shirt faces viewer's left. mirror=true flips it for the right sleeve view.
+    function shirtSide(c, mirror) {
+        var torso = 'M152 72 Q178 56 214 58 Q246 62 260 82 Q268 150 266 300 Q266 400 262 466 Q236 476 204 474 Q170 476 148 466 Q140 380 140 300 Q138 200 142 140 Q144 96 152 72 Z';
+        var sleeve = 'M166 94 Q200 80 238 94 Q256 150 258 246 Q206 262 152 246 Q150 150 166 94 Z';
+        return '<g' + (mirror ? ' transform="translate(400 0) scale(-1 1)"' : '') + '>' +
+            '<g filter="url(#ug-fabric)">' +
+            '<path d="' + torso + '" fill="' + c.fill + '"/>' +
+            '<path d="' + torso + '" fill="url(#ug-shade-side)"/></g>' +
+            // folds on the torso
+            '<path d="M168 300 Q172 380 166 460 M236 290 Q240 380 236 462" stroke="' + c.dark + '" stroke-width="1.2" fill="none" opacity=".35"/>' +
+            // front placket edge and buttons
+            '<path d="M150 110 Q142 300 150 468" stroke="' + c.dark + '" stroke-width="1.4" fill="none" opacity=".7"/>' +
+            [150, 200, 250, 300, 350, 400, 446].map(function (y) { return '<circle cx="' + (147 + (y - 300) * (y - 300) / 9000) + '" cy="' + y + '" r="2.6" fill="' + c.light + '" stroke="' + c.stitch + '"/>'; }).join('') +
+            // shadow the sleeve casts on the torso
+            '<path d="M150 236 Q206 264 260 236 L262 262 Q206 292 150 262 Z" fill="#000" opacity=".22" filter="url(#ug-blur)"/>' +
+            // sleeve
+            '<g filter="url(#ug-fabric)"><path d="' + sleeve + '" fill="' + c.fill + '"/>' +
+            '<path d="' + sleeve + '" fill="url(#ug-sleeve)"/></g>' +
+            '<path d="' + sleeve + '" fill="none" stroke="' + c.dark + '" stroke-width="2"/>' +
+            '<path d="M154 232 Q206 248 256 232" stroke="' + c.stitch + '" stroke-width="1.2" stroke-dasharray="3 3" fill="none"/>' +
+            '<path d="M168 104 Q200 92 236 104" stroke="' + c.stitch + '" stroke-width="1" stroke-dasharray="3 3" fill="none"/>' +
+            // standing collar and epaulet
+            '<path d="M152 72 Q166 52 200 52 Q230 54 246 66 L240 80 Q214 66 186 68 Q164 72 158 86 Z" fill="' + c.light + '" stroke="' + c.dark + '" stroke-width="1.5"/>' +
+            '<path d="M180 74 L234 80 L232 91 L180 87 Z" fill="' + c.dark + '" opacity=".6"/>' +
+            '</g>';
+    }
+
+    // ------------------------------------------------------------- render
+    var VIEWS = [
+        { id: 'front', angle: 0, label: 'Front' },
+        { id: 'left', angle: 90, label: 'Left sleeve' },
+        { id: 'back', angle: 180, label: 'Back' },
+        { id: 'right', angle: 270, label: 'Right sleeve' }
+    ];
+
+    function faceSVG(view, list) {
+        var c = state.uniform === 'cub' ? SHIRT.cub : SHIRT.tan;
+        var base = view === 'front' ? shirtFront(c) : view === 'back' ? shirtBack(c) : shirtSide(c, view === 'right');
+        var inView = list.filter(function (it) { return it.view === view; });
+        var pins = 0;
+        var art = inView.map(function (it) {
+            var pop = lastIds[it.id] ? '' : ' ug-pop';
+            return '<g class="ug-item' + pop + (selected === it.id ? ' is-sel' : '') + '" data-id="' + it.id + '" transform="translate(' + it.x + ' ' + it.y + ')"><g class="ug-inner">' + it.svg + '</g></g>';
+        }).join('');
+        var pinLayer = inView.filter(function (it) { return !it.nopin; }).map(function (it) {
+            pins++;
+            var right = it.x >= 200 ? 1 : -1;
+            var hx = it.x + right * (48 + (pins % 2) * 10), hy = it.y - 26 - (pins % 3) * 6;
+            return '<g class="ug-pin' + (selected === it.id ? ' is-sel' : '') + '" data-id="' + it.id + '" tabindex="0" role="button" aria-label="' + esc(it.name) + '" style="animation-delay:' + (-pins * 0.7) + 's">' +
+                '<line x1="' + it.x + '" y1="' + it.y + '" x2="' + hx + '" y2="' + hy + '"/>' +
+                '<circle class="ug-dot" cx="' + it.x + '" cy="' + it.y + '" r="2.5"/>' +
+                '<circle class="ug-halo" cx="' + hx + '" cy="' + hy + '" r="11"/>' +
+                '<circle class="ug-head" cx="' + hx + '" cy="' + hy + '" r="7.5"/>' +
+                '<circle class="ug-hit" cx="' + hx + '" cy="' + hy + '" r="16"/></g>';
+        }).join('');
+        return '<svg viewBox="0 0 400 490" class="ug-face" data-view="' + view + '" aria-hidden="' + (view === currentView() ? 'false' : 'true') + '">' +
+            '<ellipse cx="200" cy="478" rx="130" ry="10" fill="rgba(0,0,0,.35)" filter="url(#ug-blur)"/>' +
+            base + art + '<g class="ug-pins">' + pinLayer + '</g></svg>';
+    }
+
+    var stage = root.querySelector('.ug-turn');
+    var info = root.querySelector('.ug-info');
+    var controls = root.querySelector('.ug-controls');
+    var viewBtns = root.querySelector('.ug-views');
+    var angle = 0, target = 0, dragging = false, lastList = [];
+
+    function currentView() {
+        var a = ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
+        for (var i = 0; i < VIEWS.length; i++) { if (VIEWS[i].angle === a) { return VIEWS[i].id; } }
+        return 'front';
+    }
+
+    function render() {
+        var list = items();
+        lastList = list;
+        stage.innerHTML = VIEWS.map(function (v) { return faceSVG(v.id, list); }).join('');
+        var ids = {};
+        list.forEach(function (it) { ids[it.id] = true; });
+        lastIds = ids;
+        if (selected && !ids[selected]) { selected = null; }
+        place();
+        showInfo();
+    }
+
+    function place() {
+        var faces = stage.querySelectorAll('.ug-face');
+        var cv = currentView();
+        faces.forEach(function (f, i) {
+            var d = ((angle - VIEWS[i].angle) % 360 + 540) % 360 - 180;   // -180..180
+            var op = Math.max(0, Math.min(1, (53 - Math.abs(d)) / 16));
+            f.style.opacity = op;
+            f.style.visibility = op > 0 ? 'visible' : 'hidden';
+            f.style.transform = 'rotateY(' + d + 'deg)';
+            f.style.filter = 'brightness(' + (1 - Math.min(Math.abs(d), 60) / 220).toFixed(3) + ')';
+            f.style.pointerEvents = (VIEWS[i].id === cv) ? 'auto' : 'none';
+        });
+        viewBtns.querySelectorAll('button').forEach(function (b) {
+            if (b.getAttribute('data-view') === cv) { b.setAttribute('aria-pressed', 'true'); } else { b.setAttribute('aria-pressed', 'false'); }
+        });
+    }
+
+    // Spin animation toward the target angle, with a gentle idle sway
+    var swayT = 0, lastNow = 0;
+    function tick(now) {
+        var dt = lastNow ? Math.min(50, now - lastNow) : 16;
+        lastNow = now;
+        if (!dragging) {
+            var diff = target - angle;
+            if (Math.abs(diff) > 0.05) {
+                angle += diff * Math.min(1, dt / 140);
+            } else {
+                angle = target;
+                if (!stillMotion) { swayT += dt / 1000; angle = target + Math.sin(swayT * 0.8) * 7; }
+            }
+            place();
+        }
+        requestAnimationFrame(tick);
+    }
+
+    function goTo(viewId) {
+        var v = find(VIEWS, viewId);
+        var base = Math.round(angle / 360) * 360;
+        var cands = [base + v.angle - 360, base + v.angle, base + v.angle + 360];
+        target = cands.reduce(function (best, a) { return Math.abs(a - angle) < Math.abs(best - angle) ? a : best; });
+        swayT = 0;
+        if (stillMotion) { angle = target; place(); }
+    }
+
+    // Dragging to spin
+    var turnBox = root.querySelector('.ug-stage');
+    var startX = 0, startAngle = 0, moved = false;
+    turnBox.addEventListener('pointerdown', function (e) {
+        moved = false;
+        if (e.target.closest && e.target.closest('.ug-pin')) { return; }
+        dragging = true; startX = e.clientX; startAngle = angle;
+        turnBox.setPointerCapture(e.pointerId);
+        turnBox.classList.add('is-drag');
+    });
+    turnBox.addEventListener('pointermove', function (e) {
+        if (!dragging) { return; }
+        var dx = e.clientX - startX;
+        if (Math.abs(dx) > 3) { moved = true; }
+        angle = startAngle + dx * 0.45;
+        place();
+    });
+    function endDrag() {
+        if (!dragging) { return; }
+        dragging = false;
+        turnBox.classList.remove('is-drag');
+        target = Math.round(angle / 90) * 90;
+        swayT = 0;
+        render();
+    }
+    turnBox.addEventListener('pointerup', endDrag);
+    turnBox.addEventListener('pointercancel', endDrag);
+    turnBox.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { target -= 90; swayT = 0; e.preventDefault(); setTimeout(render, 450); }
+        if (e.key === 'ArrowRight') { target += 90; swayT = 0; e.preventDefault(); setTimeout(render, 450); }
+    });
+
+    // Pins
+    stage.addEventListener('click', function (e) {
+        var pin = e.target.closest ? e.target.closest('.ug-pin, .ug-item') : null;
+        if (!pin || moved) { return; }
+        select(pin.getAttribute('data-id'));
+    });
+    stage.addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('ug-pin')) {
+            e.preventDefault(); select(e.target.getAttribute('data-id'));
+        }
+    });
+
+    function select(id) {
+        selected = id;
+        var it = null;
+        lastList.forEach(function (x) { if (x.id === id) { it = x; } });
+        if (it && it.view !== currentView()) { goTo(it.view); setTimeout(render, stillMotion ? 0 : 450); }
+        render();
+    }
+
+    function showInfo() {
+        var cv = currentView();
+        var here = lastList.filter(function (it) { return it.view === cv && !it.nopin; });
+        var it = null;
+        lastList.forEach(function (x) { if (x.id === selected) { it = x; } });
+        var html = '';
+        if (it) {
+            html += '<div class="ug-card"><p class="ug-card-kicker">' + esc(find(VIEWS, it.view).label) + '</p><h3>' + esc(it.name) + '</h3>' +
+                '<p><strong>Where it goes:</strong> ' + esc(it.where) + '</p><p>' + esc(it.why) + '</p></div>';
+        } else {
+            html += '<div class="ug-card ug-hint"><h3>Tap a pin</h3><p>Each pin points to something on the uniform. Drag the uniform or use the view buttons to turn it.</p></div>';
+        }
+        html += '<p class="ug-list-title">On the ' + esc(find(VIEWS, cv).label.toLowerCase()) + '</p><ul class="ug-list">' +
+            here.map(function (x) { return '<li><button type="button" data-id="' + x.id + '"' + (x.id === selected ? ' aria-current="true"' : '') + '>' + esc(x.name) + '</button></li>'; }).join('') +
+            (here.length ? '' : '<li class="ug-none">Nothing here for this uniform.</li>') + '</ul>';
+        info.innerHTML = html;
+        info.querySelectorAll('button[data-id]').forEach(function (b) { b.addEventListener('click', function () { select(b.getAttribute('data-id')); }); });
+    }
+
+    // ----------------------------------------------------------- controls
+    function check(id, label, on) { return '<label class="ug-check"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; }
+    function radio(name, id, label, on) { return '<label class="ug-chip"><input type="radio" name="' + name + '" value="' + id + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; }
+    function select2(id, list, val) { return '<select id="' + id + '">' + list.map(function (o) { return '<option value="' + o.id + '"' + (o.id === val ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select>'; }
+
+    function buildControls() {
+        var u = state.uniform, h = '';
+        h += '<fieldset class="ug-uniforms"><legend>Choose a uniform</legend>' +
+            radio('ug-uniform', 'cub', 'Cub Scout blue', u === 'cub') +
+            radio('ug-uniform', 'scout', 'Scout tan', u === 'scout') +
+            radio('ug-uniform', 'adult', 'Adult leader tan', u === 'adult') + '</fieldset>';
+        if (u === 'cub') {
+            h += '<fieldset><legend>Ranks earned</legend><div class="ug-grid">' +
+                CUB_RANKS.map(function (r) { return check('ug-cub-' + r.id, r.name + ' (' + r.grade + ')', state.cubRanks[r.id]); }).join('') +
+                check('ug-webelos', 'Webelos (4th grade)', state.webelos) + '</div></fieldset>' +
+                '<fieldset><legend>Awards and extras</legend><div class="ug-grid">' +
+                check('ug-cubaol', 'Arrow of Light earned', state.cubAol) +
+                check('ug-cubmedal', 'Religious emblem', state.cubMedal) +
+                check('ug-denner', 'Denner cord', state.denner) +
+                check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div>' +
+                '<label class="ug-field">Den number ' + select2('ug-den', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) { return { id: n, name: n }; }), state.den) + '</label></fieldset>';
+        }
+        if (u === 'scout') {
+            h += '<fieldset><legend>Current rank</legend><div class="ug-chips">' +
+                SCOUT_RANKS.map(function (r) { return radio('ug-rank', r.id, r.id === 'aol' ? 'Arrow of Light (Cub)' : r.name, state.rank === r.id); }).join('') + '</div></fieldset>';
+            h += '<fieldset><legend>Awards and extras</legend><div class="ug-grid">' +
+                (state.rank === 'aol' ? '' : check('ug-aolearned', 'Earned Arrow of Light', state.aolEarned)) +
+                check('ug-patrol', 'Patrol emblem', state.patrol) +
+                (state.rank === 'aol' ? '' : check('ug-oa', 'Order of the Arrow', state.oa)) +
+                check('ug-medal', 'Religious emblem', state.medal) +
+                check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div>' +
+                (state.rank === 'aol' ? '' :
+                    '<label class="ug-field">Leadership position ' + select2('ug-position', POSITIONS, state.position) + '</label>' +
+                    '<label class="ug-field">Sash ' + select2('ug-sash', [{ id: 'none', name: 'None' }, { id: 'merit', name: 'Merit badge sash' }, { id: 'oa', name: 'Order of the Arrow sash' }], state.sash) + '</label>') +
+                '</fieldset>';
+        }
+        if (u === 'adult') {
+            h += '<fieldset><legend>Position</legend><label class="ug-field">Registered position ' + select2('ug-role', ROLES, state.role) + '</label>' +
+                '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) +
+                check('ug-adultoa', 'Order of the Arrow', state.adultOa) + check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div></fieldset>' +
+                '<fieldset><legend>Square knots</legend><div class="ug-grid">' +
+                KNOTS.map(function (k) { return check('ug-knot-' + k.id, k.name, state.knots[k.id]); }).join('') + '</div></fieldset>';
+        }
+        controls.innerHTML = h;
+    }
+
+    controls.addEventListener('change', function (e) {
+        var t = e.target, id = t.id;
+        if (t.name === 'ug-uniform') { state.uniform = t.value; selected = null; buildControls(); goTo('front'); render(); return; }
+        if (t.name === 'ug-rank') { state.rank = t.value; buildControls(); }
+        if (id.indexOf('ug-cub-') === 0) { state.cubRanks[id.slice(7)] = t.checked; }
+        if (id.indexOf('ug-knot-') === 0) { state.knots[id.slice(8)] = t.checked; }
+        var map = { 'ug-webelos': 'webelos', 'ug-cubaol': 'cubAol', 'ug-cubmedal': 'cubMedal', 'ug-denner': 'denner', 'ug-kerchief': 'kerchief',
+            'ug-aolearned': 'aolEarned', 'ug-patrol': 'patrol', 'ug-oa': 'oa', 'ug-medal': 'medal', 'ug-trained': 'trained', 'ug-woodbadge': 'woodbadge', 'ug-adultoa': 'adultOa' };
+        if (map[id]) { state[map[id]] = t.checked; }
+        if (id === 'ug-den') { state.den = t.value; }
+        if (id === 'ug-position') { state.position = t.value; }
+        if (id === 'ug-sash') { state.sash = t.value; }
+        if (id === 'ug-role') { state.role = t.value; }
+        render();
+    });
+
+    viewBtns.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (!b) { return; }
+        goTo(b.getAttribute('data-view'));
+        setTimeout(render, stillMotion ? 0 : 450);
+    });
+
+    buildControls();
+    render();
+    requestAnimationFrame(tick);
+})();

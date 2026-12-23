@@ -18,6 +18,7 @@ pack:
     - { title: Join, url: registration.html }
     - { title: Forms, url: forms.html }
     - { title: Resources, url: resources.html }
+    - { title: Uniform Guide, url: uniform-guide.html }
 troop147:
   name: Troop 147
   kind: Scouts BSA, boys troop
@@ -36,6 +37,7 @@ troop147:
     - { title: Join, url: registration.html }
     - { title: Forms, url: forms.html }
     - { title: Resources, url: resources.html }
+    - { title: Uniform Guide, url: uniform-guide.html }
 troop1147:
   name: Troop 1147
   kind: Scouts BSA, girls troop
@@ -54,6 +56,7 @@ troop1147:
     - { title: Join, url: registration.html }
     - { title: Forms, url: forms.html }
     - { title: Resources, url: resources.html }
+    - { title: Uniform Guide, url: uniform-guide.html }
 hub:
   name: NoogaScout
   kind: Pack 3147, Troop 147 and Troop 1147

@@ -44,7 +44,7 @@
     </nav>
     {% endif %}
 
-    <main class="page">
+    <main class="page{% if page.wide %} page-wide{% endif %}">
         {{ content }}
     </main>
 
