@@ -1,6 +1,8 @@
 {%- comment -%}
   Uniform Guide. Pass unit (pack, troop147, troop1147) and number (3147, 147, 1147).
 {%- endcomment -%}
+{%- comment -%} Pages render before the layout, so work out the path back to the site root here. {%- endcomment -%}
+{%- if page.unit == 'hub' -%}{%- assign base = '' -%}{%- else -%}{%- assign base = '../' -%}{%- endif -%}
 <link rel="stylesheet" href="{{ base }}css/uniform-guide.css">
 <section id="uniform-guide" class="ug" data-unit="{{ include.unit }}" data-number="{{ include.number }}" aria-label="Interactive uniform guide">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
