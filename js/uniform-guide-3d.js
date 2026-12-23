@@ -1,0 +1,799 @@
+/*
+ * NoogaScout Uniform Guide, 3D version
+ * A 3D field shirt (made for NoogaScout) that turns all the way around.
+ * Tick ranks and awards and each one appears on its marked spot on the
+ * shirt, with a floating tag that says where it goes and why.
+ *
+ * Patches are plain shapes and colors only, not copies of the official
+ * emblem artwork. Placement follows Scouting America's Guide to Awards and
+ * Insignia and the uniform inspection sheets (2024 to 2025 editions).
+ * If 3D can't run, the page falls back to the illustrated guide
+ * (js/uniform-guide.js).
+ */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+window.__ug3d = 'started';
+
+(function () {
+    'use strict';
+    var root = document.getElementById('uniform-guide');
+    if (!root) { return; }
+    var UNIT = root.getAttribute('data-unit') || 'pack';
+    var UNIT_NUMBER = root.getAttribute('data-number') || '3147';
+    var stillMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Hand over to the illustrated version when 3D can't run here
+    function fallback() {
+        if (root.classList.contains('is-2d')) { return; }
+        root.classList.add('is-2d');
+        root.querySelectorAll('.ug-canvas, .ug-tags, .ug-lines, .ug-loading').forEach(function (el) { el.remove(); });
+        ['.ug-controls', '.ug-stage'].forEach(function (sel) {
+            var el = root.querySelector(sel), fresh = el.cloneNode(sel === '.ug-stage');
+            if (sel === '.ug-controls') { fresh.innerHTML = ''; }
+            el.parentNode.replaceChild(fresh, el);
+        });
+        var s = document.createElement('script');
+        s.src = root.getAttribute('data-fallback');
+        document.body.appendChild(s);
+    }
+    var probe = document.createElement('canvas');
+    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) { fallback(); return; }
+    root.classList.add('is-3d');
+    var controls = root.querySelector('.ug-controls');
+    var viewBtns = root.querySelector('.ug-views');
+
+    // ---------------------------------------------------------------- data
+    var CUB_RANKS = [
+        { id: 'lion', name: 'Lion', grade: 'kindergarten', color: '#e8b21c' },
+        { id: 'tiger', name: 'Tiger', grade: '1st grade', color: '#ef7d1d' },
+        { id: 'wolf', name: 'Wolf', grade: '2nd grade', color: '#d23b30' },
+        { id: 'bear', name: 'Bear', grade: '3rd grade', color: '#3a86c8' }
+    ];
+    var SCOUT_RANKS = [
+        { id: 'aol', name: 'Arrow of Light Scout', short: 'AOL' },
+        { id: 'scout', name: 'Scout', short: 'S' },
+        { id: 'tenderfoot', name: 'Tenderfoot', short: 'T' },
+        { id: 'second', name: 'Second Class', short: '2C' },
+        { id: 'first', name: 'First Class', short: '1C' },
+        { id: 'star', name: 'Star', short: '' },
+        { id: 'life', name: 'Life', short: '' },
+        { id: 'eagle', name: 'Eagle Scout', short: '' }
+    ];
+    var POSITIONS = [
+        { id: 'none', name: 'None' },
+        { id: 'spl', name: 'Senior Patrol Leader', short: 'SPL', ring: '#c9a227' },
+        { id: 'aspl', name: 'Assistant Senior Patrol Leader', short: 'ASPL', ring: '#c9a227' },
+        { id: 'pl', name: 'Patrol Leader', short: 'PL', ring: '#2e7d4f' },
+        { id: 'scribe', name: 'Scribe', short: 'SCR', ring: '#2e7d4f' },
+        { id: 'qm', name: 'Quartermaster', short: 'QM', ring: '#2e7d4f' },
+        { id: 'denchief', name: 'Den Chief', short: 'DC', ring: '#2a5db0' }
+    ];
+    var ROLES = [
+        { id: 'cubmaster', name: 'Cubmaster', short: 'CM', loop: 'blue' },
+        { id: 'denleader', name: 'Den Leader', short: 'DL', loop: 'blue' },
+        { id: 'packcc', name: 'Pack Committee Chair', short: 'CC', loop: 'blue' },
+        { id: 'scoutmaster', name: 'Scoutmaster', short: 'SM', loop: 'green' },
+        { id: 'asm', name: 'Assistant Scoutmaster', short: 'ASM', loop: 'green' },
+        { id: 'troopcc', name: 'Troop Committee Chair', short: 'CC', loop: 'green' },
+        { id: 'tcm', name: 'Troop Committee Member', short: 'MC', loop: 'green' },
+        { id: 'cor', name: 'Chartered Organization Rep', short: 'COR', loop: 'silver' }
+    ];
+    var KNOTS = [
+        { id: 'eagle', name: 'Eagle Scout', a: '#b3202a', b: '#ffffff', c: '#1f3f8f' },
+        { id: 'aol', name: 'Arrow of Light', a: '#2a5db0', b: '#e8c34a' },
+        { id: 'relyouth', name: 'Religious Emblem (youth)', a: '#6b3fa0', b: '#e9e3f5' },
+        { id: 'reladult', name: 'Religious Emblem (adult)', a: '#e9e3f5', b: '#6b3fa0' },
+        { id: 'sta', name: "Scouter's Training Award", a: '#2e7d4f', b: '#e8c34a' },
+        { id: 'dam', name: 'District Award of Merit', a: '#1f3f8f', b: '#e8c34a' }
+    ];
+    var LOOP_COLORS = { blue: '#2a5db0', green: '#1f5c3a', silver: '#b9c0c8', gold: '#c9a227' };
+    var LOOP_NAMES = { blue: 'Blue loops: Cub Scouting', green: 'Forest green loops: Scouts BSA (troop)', silver: 'Silver loops: council, district and chartered organization representatives' };
+    var NECKERCHIEF = { lion: '#e8b21c', tiger: '#ef7d1d', wolf: '#f2c51c', bear: '#73b5e6' };
+    var UNIT_COLOR = { pack: '#1f4f9c', troop147: '#a3141e', troop1147: '#5b2a86' };
+
+    var SHIRT = {
+        cub: { fill: '#24447f', dark: '#16305c', light: '#3a5d9c', stitch: '#0f2347' },
+        tan: { fill: '#c6b086', dark: '#a58f66', light: '#dccaa2', stitch: '#8c7650' }
+    };
+
+    // --------------------------------------------------------------- state
+    var state = {
+        uniform: UNIT === 'pack' ? 'cub' : 'scout',
+        cubRanks: { lion: true, tiger: true, wolf: false, bear: false },
+        webelos: false, cubAol: false, den: '3', denner: false, cubMedal: false,
+        rank: UNIT === 'pack' ? 'aol' : 'first', aolEarned: true, patrol: true, position: 'none',
+        oa: false, sash: 'none', medal: false, kerchief: true,
+        role: UNIT === 'pack' ? 'cubmaster' : 'scoutmaster', trained: true,
+        knots: { eagle: true }, woodbadge: false, adultOa: false
+    };
+    var selected = null, lastIds = {};
+
+    // ------------------------------------------------------------- helpers
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function rankById(id) { for (var i = 0; i < SCOUT_RANKS.length; i++) { if (SCOUT_RANKS[i].id === id) { return SCOUT_RANKS[i]; } } return null; }
+    function find(list, id) { for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } } return list[0]; }
+    function isTan() { return state.uniform !== 'cub'; }
+    function numberFor() { return (state.uniform === 'cub' || (state.uniform === 'scout' && state.rank === 'aol')) ? (UNIT === 'pack' ? UNIT_NUMBER : '3147') : UNIT_NUMBER; }
+    function loopColor() {
+        if (state.uniform === 'adult') { return find(ROLES, state.role).loop; }
+        if (state.uniform === 'scout') { return state.rank === 'aol' ? 'blue' : 'green'; }
+        return null;
+    }
+
+    // ------------------------------------------------------ patch drawings
+    // Each returns SVG centered on 0,0. The "soft" filter keeps them gentle.
+    function stitched(shape, fill, edge) {
+        return '<g filter="url(#ug-soft)">' + shape.replace('FILL', fill).replace('EDGE', edge) + '</g>';
+    }
+    var P = {
+        diamond: function (fill, edge, s) {
+            s = s || 17;
+            return stitched('<path d="M0 -' + s + ' L' + s + ' 0 L0 ' + s + ' L-' + s + ' 0 Z" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', fill, edge) +
+                '<path d="M0 -' + (s - 6) + ' L' + (s - 6) + ' 0 L0 ' + (s - 6) + ' L-' + (s - 6) + ' 0 Z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>';
+        },
+        oval: function (fill, edge, w, h) {
+            return stitched('<ellipse rx="' + w + '" ry="' + h + '" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', fill, edge) +
+                '<ellipse rx="' + (w - 6) + '" ry="' + (h - 6) + '" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/>';
+        },
+        circle: function (fill, edge, r, text, ink) {
+            return stitched('<circle r="' + r + '" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', fill, edge) +
+                '<circle r="' + (r - 5) + '" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1"/>' +
+                (text ? '<text y="3.5" text-anchor="middle" font-size="' + (text.length > 2 ? 7.5 : 10) + '" font-weight="700" fill="' + (ink || '#3d2f12') + '" font-family="Arial,sans-serif">' + esc(text) + '</text>' : '');
+        },
+        star: function () {
+            return P.circle('#d9c79c', '#b48a1e', 16) +
+                '<path d="M0 -10 L2.9 -3.1 L10 -3.1 L4.3 1.2 L6.4 8.1 L0 4 L-6.4 8.1 L-4.3 1.2 L-10 -3.1 L-2.9 -3.1 Z" fill="#c99a1e" filter="url(#ug-soft)"/>';
+        },
+        heart: function () {
+            return stitched('<path d="M0 14 C-20 0 -18 -16 -8 -15 C-4 -15 -1 -12 0 -9 C1 -12 4 -15 8 -15 C18 -16 20 0 0 14 Z" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', '#b3202a', '#d4a52a');
+        },
+        eagle: function () {
+            return stitched('<rect x="-20" y="-13" width="40" height="26" rx="6" fill="FILL" stroke="EDGE" stroke-width="2.5"/>', '#b3202a', '#e8e8e8') +
+                '<g filter="url(#ug-soft)"><rect x="-13" y="-3" width="26" height="4" fill="#ffffff"/><rect x="-13" y="2" width="26" height="4" fill="#1f3f8f"/></g>';
+        },
+        aol: function () {
+            return stitched('<rect x="-22" y="-12" width="44" height="24" rx="4" fill="FILL" stroke="EDGE" stroke-width="3"/>', '#d9c79c', '#2a5db0') +
+                '<path d="M-14 0 H12 M8 -4 L13 0 L8 4" fill="none" stroke="#c99a1e" stroke-width="2.2" filter="url(#ug-soft)"/>';
+        },
+        aolPin: function () {
+            return '<g filter="url(#ug-soft)"><circle r="6" fill="#e0c25a" stroke="#8a6a12" stroke-width="1.2"/><path d="M-4 0 H3 M1 -2 L4 0 L1 2" stroke="#6d530d" stroke-width="1.2" fill="none"/></g>';
+        },
+        webelos: function () {
+            return P.oval('#1f5c3a', '#e2b43a', 23, 15) + '<g filter="url(#ug-soft)"><rect x="-12" y="-2" width="24" height="4" fill="#e2b43a"/><rect x="-12" y="3" width="24" height="3" fill="#b3202a"/></g>';
+        },
+        crest: function () {
+            return stitched('<circle r="12" fill="FILL" stroke="EDGE" stroke-width="2"/>', '#5a2a86', '#ffffff') +
+                '<circle r="7" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2" filter="url(#ug-soft)"/>';
+        },
+        nameplate: function () {
+            return '<g><rect x="-22" y="-6" width="44" height="12" rx="2" fill="#141414"/><rect x="-22" y="-6" width="44" height="3" rx="1" fill="rgba(255,255,255,.15)"/>' +
+                '<text y="3" text-anchor="middle" font-size="7" fill="#fff" font-family="Arial,sans-serif" letter-spacing=".4">YOUR NAME</text></g>';
+        },
+        strip: function (cub) {
+            return stitched('<rect x="-28" y="-5.5" width="56" height="11" rx="2" fill="FILL" stroke="EDGE" stroke-width="1.5"/>', cub ? '#24447f' : '#d6c398', cub ? '#e8c34a' : '#b3202a') +
+                '<text y="3" text-anchor="middle" font-size="6.6" font-weight="700" fill="' + (cub ? '#e8c34a' : '#b3202a') + '" font-family="Arial,sans-serif" letter-spacing=".6">' + (cub ? 'CUB SCOUTS' : 'SCOUTING AMERICA') + '</text>';
+        },
+        flag: function (flip) {
+            var s = '<g filter="url(#ug-soft)"' + (flip ? ' transform="scale(-1,1)"' : '') + '><rect x="-17" y="-11" width="34" height="22" fill="#fff" stroke="#d8d8d8" stroke-width="1"/>';
+            for (var i = 0; i < 7; i++) { s += '<rect x="-17" y="' + (-11 + i * 3.4) + '" width="34" height="1.7" fill="#b3202a"/>'; }
+            s += '<rect x="-17" y="-11" width="14" height="12" fill="#1f3f8f"/>';
+            for (var r = 0; r < 3; r++) { for (var c = 0; c < 4; c++) { s += '<circle cx="' + (-15 + c * 3.4) + '" cy="' + (-8.5 + r * 3.4) + '" r=".7" fill="#fff"/>'; } }
+            return s + '</g>';
+        },
+        council: function () {
+            return stitched('<path d="M-22 -10 Q0 -20 22 -10 L20 12 Q0 16 -20 12 Z" fill="FILL" stroke="EDGE" stroke-width="2"/>', '#e9e2cf', '#b3202a') +
+                '<path d="M-14 4 L-6 -4 L0 2 L6 -6 L14 4 Z" fill="#2e7d4f" filter="url(#ug-soft)"/>' +
+                '<text y="12" text-anchor="middle" font-size="5" font-weight="700" fill="#b3202a" font-family="Arial,sans-serif">COUNCIL</text>';
+        },
+        numerals: function (num, cub) {
+            var w = 11, s = '', x0 = -(num.length * w) / 2 + w / 2;
+            for (var i = 0; i < num.length; i++) {
+                s += '<g transform="translate(' + (x0 + i * w) + ' 0)"><rect x="-5" y="-7" width="10" height="14" rx="1.5" fill="' + (cub ? '#e8c34a' : '#b3202a') + '"/>' +
+                    '<text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="' + (cub ? '#16305c' : '#fff') + '" font-family="Arial,sans-serif">' + num[i] + '</text></g>';
+            }
+            return s;
+        },
+        den: function (n) {
+            return '<g><rect x="-7" y="-8" width="14" height="16" rx="2" fill="#e8c34a"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="700" fill="#16305c" font-family="Arial,sans-serif">' + esc(n) + '</text></g>';
+        },
+        flap: function (fill, edge) {
+            return stitched('<path d="M-34 -10 H34 V2 L0 12 L-34 2 Z" fill="FILL" stroke="EDGE" stroke-width="2"/>', fill, edge);
+        },
+        medal: function () {
+            return '<g filter="url(#ug-soft)"><rect x="-5" y="-12" width="10" height="9" fill="#6b3fa0"/><rect x="-1" y="-12" width="2" height="9" fill="#e9e3f5"/><circle cy="4" r="6" fill="#d9dde3" stroke="#8a8f96" stroke-width="1"/></g>';
+        },
+        knot: function (k) {
+            return '<g filter="url(#ug-soft)"><rect x="-11" y="-4.5" width="22" height="9" rx="1.5" fill="' + k.a + '"/>' +
+                '<path d="M-8 0 C-4 -5 4 5 8 0 M-8 0 C-4 5 4 -5 8 0" stroke="' + k.b + '" stroke-width="1.6" fill="none"/>' +
+                (k.c ? '<rect x="-11" y="2.5" width="22" height="2" fill="' + k.c + '"/>' : '') + '</g>';
+        },
+        office: function (r) {
+            return P.circle(state.uniform === 'adult' && r.loop === 'blue' ? '#24447f' : '#d6c398', LOOP_COLORS[r.loop] === LOOP_COLORS.silver ? '#8a8f96' : LOOP_COLORS[r.loop], 15, r.short, r.loop === 'blue' ? '#e8c34a' : '#3d2f12');
+        },
+        trained: function () {
+            return '<g><rect x="-14" y="-4.5" width="28" height="9" rx="1.5" fill="#d6c398" stroke="#b3202a" stroke-width="1.2"/><text y="3" text-anchor="middle" font-size="6" font-weight="700" fill="#b3202a" font-family="Arial,sans-serif">TRAINED</text></g>';
+        },
+        flapColor: function () { return P.flap('#1f3f8f', '#e8c34a'); },
+        patrol: function (aol) { return P.circle(aol ? '#2a5db0' : '#d6c398', aol ? '#e8c34a' : '#2e7d4f', 14, 'PATROL', aol ? '#fff' : '#2e7d4f'); }
+    };
+
+
+    function loop(color) {
+        return '<g filter="url(#ug-soft)"><rect x="-15" y="-7" width="30" height="14" rx="3" fill="' + LOOP_COLORS[color] + '"/>' +
+            '<rect x="-15" y="-7" width="30" height="4" rx="2" fill="rgba(255,255,255,.18)"/></g>';
+    }
+    // ----------------------------------------------------------- controls
+    function check(id, label, on) { return '<label class="ug-check"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; }
+    function radio(name, id, label, on) { return '<label class="ug-chip"><input type="radio" name="' + name + '" value="' + id + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; }
+    function select2(id, list, val) { return '<select id="' + id + '">' + list.map(function (o) { return '<option value="' + o.id + '"' + (o.id === val ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select>'; }
+
+    function buildControls() {
+        var u = state.uniform, h = '';
+        h += '<fieldset class="ug-uniforms"><legend>Choose a uniform</legend>' +
+            radio('ug-uniform', 'cub', 'Cub Scout blue', u === 'cub') +
+            radio('ug-uniform', 'scout', 'Scout tan', u === 'scout') +
+            radio('ug-uniform', 'adult', 'Adult leader tan', u === 'adult') + '</fieldset>';
+        if (u === 'cub') {
+            h += '<fieldset><legend>Ranks earned</legend><div class="ug-grid">' +
+                CUB_RANKS.map(function (r) { return check('ug-cub-' + r.id, r.name + ' (' + r.grade + ')', state.cubRanks[r.id]); }).join('') +
+                check('ug-webelos', 'Webelos (4th grade)', state.webelos) + '</div></fieldset>' +
+                '<fieldset><legend>Awards and extras</legend><div class="ug-grid">' +
+                check('ug-cubaol', 'Arrow of Light earned', state.cubAol) +
+                check('ug-cubmedal', 'Religious emblem', state.cubMedal) +
+                '</div>' +
+                '<label class="ug-field">Den number ' + select2('ug-den', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) { return { id: n, name: n }; }), state.den) + '</label></fieldset>';
+        }
+        if (u === 'scout') {
+            h += '<fieldset><legend>Current rank</legend><div class="ug-chips">' +
+                SCOUT_RANKS.map(function (r) { return radio('ug-rank', r.id, r.id === 'aol' ? 'Arrow of Light (Cub)' : r.name, state.rank === r.id); }).join('') + '</div></fieldset>';
+            h += '<fieldset><legend>Awards and extras</legend><div class="ug-grid">' +
+                (state.rank === 'aol' ? '' : check('ug-aolearned', 'Earned Arrow of Light', state.aolEarned)) +
+                check('ug-patrol', 'Patrol emblem', state.patrol) +
+                (state.rank === 'aol' ? '' : check('ug-oa', 'Order of the Arrow', state.oa)) +
+                check('ug-medal', 'Religious emblem', state.medal) +
+                '</div>' +
+                (state.rank === 'aol' ? '' :
+                    '<label class="ug-field">Leadership position ' + select2('ug-position', POSITIONS, state.position) + '</label>' +
+                    '<label class="ug-field">Sash ' + select2('ug-sash', [{ id: 'none', name: 'None' }, { id: 'merit', name: 'Merit badge sash' }, { id: 'oa', name: 'Order of the Arrow sash' }], state.sash) + '</label>') +
+                '</fieldset>';
+        }
+        if (u === 'adult') {
+            h += '<fieldset><legend>Position</legend><label class="ug-field">Registered position ' + select2('ug-role', ROLES, state.role) + '</label>' +
+                '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) +
+                check('ug-adultoa', 'Order of the Arrow', state.adultOa) + '</div></fieldset>' +
+                '<fieldset><legend>Square knots</legend><div class="ug-grid">' +
+                KNOTS.map(function (k) { return check('ug-knot-' + k.id, k.name, state.knots[k.id]); }).join('') + '</div></fieldset>';
+        }
+        controls.innerHTML = h;
+    }
+
+    controls.addEventListener('change', function (e) {
+        var t = e.target, id = t.id;
+        if (t.name === 'ug-uniform') { state.uniform = t.value; selected = null; buildControls(); goTo('front'); recolor(); render(); return; }
+        if (t.name === 'ug-rank') { state.rank = t.value; buildControls(); }
+        if (id.indexOf('ug-cub-') === 0) { state.cubRanks[id.slice(7)] = t.checked; }
+        if (id.indexOf('ug-knot-') === 0) { state.knots[id.slice(8)] = t.checked; }
+        var map = { 'ug-webelos': 'webelos', 'ug-cubaol': 'cubAol', 'ug-cubmedal': 'cubMedal', 'ug-denner': 'denner', 'ug-kerchief': 'kerchief',
+            'ug-aolearned': 'aolEarned', 'ug-patrol': 'patrol', 'ug-oa': 'oa', 'ug-medal': 'medal', 'ug-trained': 'trained', 'ug-woodbadge': 'woodbadge', 'ug-adultoa': 'adultOa' };
+        if (map[id]) { state[map[id]] = t.checked; }
+        if (id === 'ug-den') { state.den = t.value; }
+        if (id === 'ug-position') { state.position = t.value; }
+        if (id === 'ug-sash') { state.sash = t.value; }
+        if (id === 'ug-role') { state.role = t.value; }
+        render();
+    });
+
+    // ======================================================= 3D version
+    var S = 0.0019;   // meters per drawing unit (a 3 inch patch is about 38 units)
+
+    // Where each item goes: one of the shirt's marked spots, plus a small offset (meters)
+    function items3d() {
+        var list = [], cub = state.uniform === 'cub';
+        function add(o) { list.push(o); }
+
+        add({ id: 'crest', anchor: 'Chest_L', dx: 0, dy: state.uniform === 'adult' ? 0.012 : 0, w: 28, h: 28, svg: P.crest(), name: 'World Crest',
+            where: 'Centered over the left pocket, halfway between the shoulder seam and the top of the pocket.',
+            why: 'Worn by every registered youth member and adult leader to show membership in world Scouting.' });
+        add({ id: 'strip', anchor: 'AbovePocket_R', dx: 0, dy: -0.006, w: 60, h: 14, svg: P.strip(cub), name: 'Program strip',
+            where: 'Directly above the right pocket. Most shirts come with it sewn on.',
+            why: 'Identifies the program. The name plate and any interpreter strip or jamboree patch sit above it.' });
+        add({ id: 'name', anchor: 'AbovePocket_R', dx: 0, dy: 0.026, w: 48, h: 16, svg: P.nameplate(), name: 'Name plate',
+            where: 'Centered above the program strip, over the right pocket.', why: 'Optional, but handy at camp and big events.' });
+
+        if (cub) {
+            if (state.webelos) {
+                add({ id: 'webelos', anchor: 'Pocket_L', dx: 0, dy: 0, w: 50, h: 34, svg: P.webelos(), name: 'Webelos badge',
+                    where: 'Centered on the left pocket.', why: 'Rank badge for 4th graders. It is designed for the tan shirt but can be worn on the blue one.' });
+            } else {
+                var slot = 0, pos = [[-0.031, 0.031], [0.031, 0.031], [-0.031, -0.031], [0.031, -0.031]];
+                CUB_RANKS.forEach(function (r) {
+                    if (!state.cubRanks[r.id]) { return; }
+                    var p = pos[slot++];
+                    add({ id: 'cub-' + r.id, anchor: 'Pocket_L', dx: p[0], dy: p[1], w: 32, h: 32, svg: P.diamond(r.color, '#f3e2a6', 14), name: r.name + ' badge',
+                        where: 'Left pocket, patch position ' + slot + ' of 4, in the order earned.', why: 'Earned in ' + r.grade + '. Earlier rank badges stay on as new ones are added.' });
+                });
+            }
+            if (state.cubAol) {
+                add({ id: 'aol-cloth', anchor: 'Pocket_L', dx: 0, dy: -0.112, w: 48, h: 28, svg: P.aol(), name: 'Arrow of Light badge',
+                    where: 'Centered below the left pocket.', why: 'The highest Cub Scout award. Scouts keep wearing it on the tan uniform as they move into a troop.' });
+            }
+            if (state.cubMedal) {
+                add({ id: 'medal', anchor: 'AbovePocket_L', dx: 0, dy: 0.01, w: 14, h: 26, svg: P.medal(), name: 'Religious emblem medal',
+                    where: 'Pinned immediately above the left pocket. No more than five medals at a time.', why: 'Earned through a faith-based program. Adults later wear it as a square knot.' });
+            }
+        }
+
+        if (state.uniform === 'scout') {
+            var rk = rankById(state.rank), aolScout = state.rank === 'aol';
+            if (!aolScout) {
+                var badge = { star: P.star(), life: P.heart(), eagle: P.eagle() }[rk.id] || P.circle('#d9c79c', '#b48a1e', 16, rk.short);
+                var box = { life: [44, 34], eagle: [44, 30] }[rk.id] || [36, 36];
+                add({ id: 'rank', anchor: 'Pocket_L', dx: 0, dy: 0, w: box[0], h: box[1], svg: badge, name: rk.name + ' rank badge',
+                    where: 'Centered on the left pocket. Only the current rank is worn.', why: 'Shows where the Scout is on the trail to Eagle.' });
+            }
+            if (aolScout || state.aolEarned) {
+                add({ id: 'aol', anchor: 'Pocket_L', dx: 0, dy: -0.112, w: aolScout ? 16 : 48, h: aolScout ? 16 : 28, svg: aolScout ? P.aolPin() : P.aol(), name: aolScout ? 'Arrow of Light pin' : 'Arrow of Light badge',
+                    where: 'Centered below the left pocket.', why: aolScout ? 'Arrow of Light Scouts wear the metal pin below the pocket.' : 'Scouts who earned Arrow of Light as Cub Scouts keep wearing it on the tan uniform. Adults wear it as a square knot.' });
+            }
+            if (state.oa && !aolScout) {
+                add({ id: 'oa', anchor: 'Flap_R', dx: 0, dy: 0, w: 72, h: 26, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
+                    where: 'On the right pocket flap. It may not extend beyond the flap.', why: 'Shows membership in the Order of the Arrow, Scouting\'s honor society.' });
+            }
+            if (state.medal) {
+                add({ id: 'medal', anchor: 'AbovePocket_L', dx: 0, dy: 0.01, w: 14, h: 26, svg: P.medal(), name: 'Religious emblem medal',
+                    where: 'Pinned immediately above the left pocket. No more than five medals at a time.', why: 'Earned through a faith-based program.' });
+            }
+            if (state.sash !== 'none' && !aolScout) {
+                add({ id: 'sash', sash: state.sash, name: state.sash === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash',
+                    where: 'Over the right shoulder, ' + (state.sash === 'merit' ? 'under or over the shoulder strap, ' : 'under the shoulder strap, ') + 'diagonally across the chest to the left hip.',
+                    why: 'Only one sash at a time, and never worn on the belt. It is for formal occasions.' });
+            }
+        }
+
+        if (state.uniform === 'adult') {
+            var chosen = KNOTS.filter(function (k) { return state.knots[k.id]; });
+            chosen.forEach(function (k, i) {
+                var row = Math.floor(i / 3), col = i % 3, inRow = Math.min(3, chosen.length - row * 3);
+                add({ id: 'knot-' + k.id, anchor: 'AbovePocket_L', dx: (col - (inRow - 1) / 2) * 0.05, dy: row * 0.026, w: 24, h: 12, svg: P.knot(k),
+                    name: i === 0 ? 'Square knots' : k.name + ' square knot', nopin: i > 0,
+                    where: 'Centered above the left pocket in rows of three.',
+                    why: 'Adults wear square knots for youth awards they earned and adult recognitions. Showing: ' + chosen.map(function (x) { return x.name; }).join(', ') + '.' });
+            });
+            if (state.adultOa) {
+                add({ id: 'oa', anchor: 'Flap_R', dx: 0, dy: 0, w: 72, h: 26, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
+                    where: 'On the right pocket flap.', why: 'Shows membership in the Order of the Arrow.' });
+            }
+            if (state.woodbadge) {
+                add({ id: 'woodbadge', anchor: 'Chest_L', dx: -0.115, dy: -0.05, w: 26, h: 22, svg: '<g filter="url(#s)"><path d="M-10 -10 Q-6 0 -4 4 M10 -10 Q6 0 4 4" stroke="#6b4a2a" stroke-width="1.6" fill="none"/><rect x="-7" y="2" width="5" height="9" rx="2.5" fill="#a87a4a" stroke="#6b4a2a"/><rect x="2" y="2" width="5" height="9" rx="2.5" fill="#a87a4a" stroke="#6b4a2a"/></g>',
+                    name: 'Wood Badge beads', where: 'Worn around the neck on a leather thong, with the Wood Badge neckerchief and woggle.', why: 'Earned by finishing Wood Badge, Scouting\'s advanced leadership course.' });
+            }
+        }
+
+        var lc = loopColor();
+        if (lc) {
+            var why = LOOP_NAMES[lc] + '. The color shows the program the wearer serves in.';
+            add({ id: 'loop-l', anchor: 'Epaulet_L', dx: 0.03, dy: 0, w: 32, h: 16, svg: loop(lc, 0), name: 'Shoulder loops', where: 'On both shoulder straps (epaulets).', why: why });
+            add({ id: 'loop-r', anchor: 'Epaulet_R', dx: -0.03, dy: 0, w: 32, h: 16, svg: loop(lc, 0), name: 'Shoulder loops', nopin: true, where: 'On both shoulder straps (epaulets).', why: why });
+        }
+
+        // Left sleeve
+        add({ id: 'council', anchor: 'SleeveTop_L', dx: 0, dy: -0.004, w: 48, h: 34, svg: P.council(), name: 'Council shoulder emblem',
+            where: 'Left sleeve, position 1, snug against the shoulder seam.', why: 'Shows your local council. Ours is the Great Smoky Mountain Council.' });
+        var num = numberFor();
+        add({ id: 'numerals', anchor: 'SleeveTop_L', dx: 0, dy: -0.05, w: num.length * 11 + 2, h: 16, svg: P.numerals(num, cub), name: 'Unit numerals',
+            where: 'Left sleeve, position 2, touching the council emblem.', why: 'Your Pack or Troop number.' });
+        if (state.uniform === 'scout' && state.position !== 'none' && state.rank !== 'aol') {
+            var po = find(POSITIONS, state.position);
+            add({ id: 'position', anchor: 'Sleeve_L', dx: 0, dy: -0.02, w: 34, h: 34, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: po.name + ' badge',
+                where: 'Left sleeve, position 3, about 4 inches below the shoulder seam.', why: 'Shows the leadership role the Scout holds right now.' });
+        }
+        if (state.uniform === 'adult') {
+            var role = find(ROLES, state.role);
+            add({ id: 'office', anchor: 'Sleeve_L', dx: 0, dy: -0.02, w: 34, h: 34, svg: P.office(role), name: role.name + ' badge of office',
+                where: 'Left sleeve, position 3.', why: 'Shows the leader\'s registered position.' });
+            if (state.trained) {
+                add({ id: 'trained', anchor: 'Sleeve_L', dx: 0, dy: -0.06, w: 30, h: 12, svg: P.trained(), name: 'Trained emblem',
+                    where: 'Directly below and touching the badge of office.', why: 'Shows the leader finished the training for that position.' });
+            }
+        }
+
+        // Right sleeve
+        add({ id: 'flag', anchor: 'SleeveTop_R', dx: 0, dy: -0.004, w: 36, h: 24, svg: P.flag(true), name: 'U.S. flag',
+            where: 'Right sleeve, position 1, centered just below the shoulder seam.', why: 'Comes sewn on most shirts. The stars face forward, as if the flag were moving ahead.' });
+        if (cub) {
+            add({ id: 'den', anchor: 'SleeveTop_R', dx: 0, dy: -0.042, w: 16, h: 18, svg: P.den(state.den), name: 'Den number',
+                where: 'Right sleeve, position 2, directly below and touching the flag.', why: 'Shows which den the Scout belongs to.' });
+        }
+        if (state.uniform === 'scout' && state.patrol) {
+            add({ id: 'patrol', anchor: 'Sleeve_R', dx: 0, dy: -0.02, w: 32, h: 32, svg: P.patrol(state.rank === 'aol'), name: state.rank === 'aol' ? 'Arrow of Light patrol emblem' : 'Patrol emblem',
+                where: 'Right sleeve, below the U.S. flag.', why: 'Each patrol picks its own emblem and name.' });
+        }
+        return list;
+    }
+
+    // ------------------------------------------------------- three.js scene
+    var stageEl = root.querySelector('.ug-stage');
+    var tagsEl = root.querySelector('.ug-tags');
+    var linesEl = root.querySelector('.ug-lines');
+    var info = root.querySelector('.ug-info');
+    var controls = root.querySelector('.ug-controls');
+    var viewBtns = root.querySelector('.ug-views');
+    var selected = null, lastList = [], shownIds = {};
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.domElement.className = 'ug-canvas';
+    stageEl.insertBefore(renderer.domElement, stageEl.firstChild);
+
+    var scene = new THREE.Scene();
+    var pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    var camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
+    camera.position.set(0, 0.06, 1.75);
+    var orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.target.set(0, 0.0, 0);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.08;
+    orbit.enablePan = false;
+    orbit.minDistance = 0.9;
+    orbit.maxDistance = 2.4;
+    orbit.minPolarAngle = Math.PI * 0.30;
+    orbit.maxPolarAngle = Math.PI * 0.62;
+    orbit.autoRotate = !stillMotion;
+    orbit.autoRotateSpeed = 0.9;
+    orbit.update();
+
+    var key = new THREE.DirectionalLight(0xfff3e0, 2.2); key.position.set(1.2, 1.6, 1.8); scene.add(key);
+    var rim = new THREE.DirectionalLight(0x9fb8ff, 1.4); rim.position.set(-1.6, 0.8, -1.4); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a2030, 0.55));
+
+    // Soft contact shadow under the shirt
+    (function () {
+        var c = document.createElement('canvas'); c.width = c.height = 128;
+        var g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+        var m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.35), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.position.y = -0.42; scene.add(m);
+    })();
+
+    var shirt = null, anchors = {}, twill = null, buttonsMat = null, mixer = null, clock = new THREE.Clock();
+    var patchGroup = [], sashObj = null, ray = new THREE.Raycaster();
+    var texCache = {};
+
+    function sizeTo() {
+        var w = stageEl.clientWidth, h = stageEl.clientHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        linesEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    }
+    var ro = new ResizeObserver(sizeTo);
+    ro.observe(stageEl);
+
+    // Turn a patch drawing into a texture
+    function patchTexture(svg, w, h) {
+        var keyStr = w + 'x' + h + svg;
+        if (texCache[keyStr]) { return texCache[keyStr]; }
+        var scale = 8, cw = Math.ceil(w * scale), ch = Math.ceil(h * scale);
+        var src = '<svg xmlns="http://www.w3.org/2000/svg" width="' + cw + '" height="' + ch + '" viewBox="' + (-w / 2) + ' ' + (-h / 2) + ' ' + w + ' ' + h + '">' +
+            '<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.45"/></filter></defs>' +
+            svg.replace(/url\(#ug-soft\)/g, 'url(#s)') + '</svg>';
+        var canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+        var tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        var img = new Image();
+        img.onload = function () { canvas.getContext('2d').drawImage(img, 0, 0, cw, ch); tex.needsUpdate = true; };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+        texCache[keyStr] = tex;
+        return tex;
+    }
+
+    // Find the shirt surface at a marked spot plus offset, and return pose in the spot's own space
+    var tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3();
+    function surfacePose(anchorName, dx, dy) {
+        var a = anchors[anchorName];
+        var q = a.getWorldQuaternion(new THREE.Quaternion());
+        var n = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+        var up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+        var right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+        var p = a.getWorldPosition(new THREE.Vector3()).addScaledVector(right, dx).addScaledVector(up, dy);
+        ray.set(p.clone().addScaledVector(n, 0.12), n.clone().negate());
+        ray.far = 0.3;
+        var hits = ray.intersectObject(shirt, true);
+        var pos = p, normal = n.clone();
+        if (hits.length) {
+            pos = hits[0].point.clone();
+            if (hits[0].face) {
+                var fn = hits[0].face.normal.clone().transformDirection(hits[0].object.matrixWorld);
+                if (fn.dot(n) < 0) { fn.negate(); }
+                normal = fn.lerp(n, 0.55).normalize();
+            }
+        }
+        pos.addScaledVector(normal, 0.0035);
+        var x = new THREE.Vector3().crossVectors(up, normal).normalize();
+        var y = new THREE.Vector3().crossVectors(normal, x).normalize();
+        var m = new THREE.Matrix4().makeBasis(x, y, normal);
+        var wq = new THREE.Quaternion().setFromRotationMatrix(m);
+        var local = a.worldToLocal(pos.clone());
+        var lq = a.getWorldQuaternion(tmpQ).invert().multiply(wq);
+        return { local: local, quat: lq, world: pos, normal: normal };
+    }
+
+    function clearPatches() {
+        patchGroup.forEach(function (o) { o.mesh.parent.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh.material.dispose(); });
+        patchGroup = [];
+        if (sashObj) { sashObj.parent.remove(sashObj); sashObj.traverse(function (c) { if (c.geometry) { c.geometry.dispose(); } if (c.material) { c.material.dispose(); } }); sashObj = null; }
+    }
+
+    function buildSash(kind) {
+        var g = new THREE.Group(), color = kind === 'merit' ? 0x2f5e3a : 0xf1ede3;
+        var pts = [], N = 28;
+        // front: right shoulder down to left hip; then over the shoulder to the back
+        for (var i = 0; i <= N; i++) {
+            var t = i / N, x = -0.17 + 0.37 * t, y = 0.29 - 0.64 * t;
+            ray.set(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1)); ray.far = 2;
+            var h = ray.intersectObject(shirt, true);
+            if (h.length) { pts.push({ p: h[0].point.clone().add(new THREE.Vector3(0, 0, 0.009)), side: 1 }); }
+        }
+        var back = [];
+        for (var k = 0; k <= N; k++) {
+            var tb = k / N, xb = -0.17 + 0.37 * tb, yb = 0.29 - 0.64 * tb;
+            ray.set(new THREE.Vector3(xb, yb, -1), new THREE.Vector3(0, 0, 1)); ray.far = 2;
+            var hb = ray.intersectObject(shirt, true);
+            if (hb.length) { back.push({ p: hb[0].point.clone().add(new THREE.Vector3(0, 0, -0.009)), side: -1 }); }
+        }
+        var path = pts.slice().reverse();
+        var top = anchors.Epaulet_R.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0.02, 0.012, 0));
+        path.push({ p: top, side: 0 });
+        path = path.concat(back);
+        var width = 0.085, pos = [], idx = [];
+        for (var s = 0; s < path.length; s++) {
+            var a = path[Math.max(0, s - 1)].p, b = path[Math.min(path.length - 1, s + 1)].p;
+            var tan = b.clone().sub(a).normalize();
+            var out = path[s].side === 0 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, path[s].side);
+            var side = new THREE.Vector3().crossVectors(tan, out).normalize().multiplyScalar(width / 2);
+            var c = path[s].p;
+            pos.push(c.x - side.x, c.y - side.y, c.z - side.z, c.x + side.x, c.y + side.y, c.z + side.z);
+            if (s > 0) { var o = (s - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx); geo.computeVertexNormals();
+        var mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.95, side: THREE.DoubleSide });
+        g.add(new THREE.Mesh(geo, mat));
+        if (kind === 'oa') {
+            var stripe = [];
+            pts.forEach(function (q) { stripe.push(q.p); });
+            var curve = new THREE.CatmullRomCurve3(stripe.map(function (v) { return v.clone().add(new THREE.Vector3(0, 0, 0.002)); }));
+            g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.006, 6), new THREE.MeshStandardMaterial({ color: 0xb3202a, roughness: 0.8 })));
+        } else {
+            var cols = [0xc0392b, 0x2a5db0, 0xe8c34a, 0x2e7d4f, 0x8e44ad, 0xe67e22];
+            for (var m2 = 0; m2 < 6; m2++) {
+                var q2 = pts[Math.round((0.15 + m2 * 0.13) * (pts.length - 1))];
+                if (!q2) { continue; }
+                var disc = new THREE.Mesh(new THREE.CircleGeometry(0.016, 24), new THREE.MeshStandardMaterial({ color: cols[m2], roughness: 0.8 }));
+                disc.position.copy(q2.p).add(new THREE.Vector3(0, 0, 0.002));
+                g.add(disc);
+            }
+        }
+        g.userData.tagPoint = pts.length ? pts[Math.round(pts.length * 0.35)].p.clone() : new THREE.Vector3(0, 0.1, 0.15);
+        g.userData.normal = new THREE.Vector3(0, 0, 1);
+        return g;
+    }
+
+    function render() {
+        if (!shirt) { return; }
+        var list = items3d();
+        lastList = list;
+        clearPatches();
+        var now = performance.now();
+        list.forEach(function (it) {
+            if (it.sash) {
+                sashObj = buildSash(it.sash);
+                shirt.add(sashObj);
+                it.obj = sashObj;
+                return;
+            }
+            var pose = surfacePose(it.anchor, it.dx, it.dy);
+            var mat = new THREE.MeshStandardMaterial({ map: patchTexture(it.svg, it.w, it.h), transparent: true, alphaTest: 0.04, roughness: 0.85, metalness: 0,
+                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+            var mesh = new THREE.Mesh(new THREE.PlaneGeometry(it.w * S, it.h * S), mat);
+            mesh.position.copy(pose.local);
+            mesh.quaternion.copy(pose.quat);
+            mesh.userData.born = shownIds[it.id] ? 0 : now;
+            anchors[it.anchor].add(mesh);
+            it.obj = mesh;
+            patchGroup.push({ mesh: mesh, item: it });
+        });
+        var ids = {};
+        list.forEach(function (it) { ids[it.id] = true; });
+        shownIds = ids;
+        if (selected && !ids[selected]) { selected = null; }
+        buildTags();
+        showInfo();
+    }
+
+    // ------------------------------------------------------------ tags
+    var tagEls = [];
+    function buildTags() {
+        tagsEl.innerHTML = '';
+        tagEls = [];
+        lastList.forEach(function (it) {
+            if (it.nopin) { return; }
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ug-tag' + (it.id === selected ? ' is-sel' : '');
+            b.textContent = it.name;
+            b.addEventListener('click', function (e) { e.stopPropagation(); select(it.id); });
+            tagsEl.appendChild(b);
+            tagEls.push({ el: b, item: it });
+        });
+    }
+
+    var wp = new THREE.Vector3(), wn = new THREE.Vector3(), camDir = new THREE.Vector3();
+    function placeTags() {
+        var w = stageEl.clientWidth, h = stageEl.clientHeight, lines = '', placed = { l: [], r: [] };
+        var compact = w < 560;
+        tagEls.forEach(function (t) {
+            var o = t.item.obj;
+            if (!o) { t.el.style.display = 'none'; return; }
+            if (o.userData.tagPoint) { wp.copy(o.userData.tagPoint).applyMatrix4(shirt.matrixWorld); wn.set(0, 0, 1).transformDirection(shirt.matrixWorld); }
+            else { o.getWorldPosition(wp); wn.set(0, 0, 1).applyQuaternion(o.getWorldQuaternion(tmpQ)); }
+            camDir.copy(camera.position).sub(wp).normalize();
+            var facing = wn.dot(camDir);
+            var sp = wp.clone().project(camera);
+            var x = (sp.x + 1) / 2 * w, y = (1 - sp.y) / 2 * h;
+            var limit = t.item.anchor && t.item.anchor.indexOf('Epaulet') === 0 ? -0.45 : 0.18;   // shoulder loops face up
+            if (facing < limit) { t.el.style.display = 'none'; return; }
+            var side = x >= w / 2 ? 'r' : 'l';
+            t.sx = x; t.sy = y; t.side = side; t.fade = Math.min(1, (facing - limit) / 0.25);
+            placed[side].push(t);
+            t.el.style.display = '';
+        });
+        ['l', 'r'].forEach(function (side) {
+            var arr = placed[side].sort(function (a, b) { return a.sy - b.sy; }), lastY = -1e9;
+            arr.forEach(function (t) {
+                var ty = Math.max(t.sy - 28, lastY + (compact ? 30 : 34));
+                ty = Math.min(ty, h - 90);
+                lastY = ty;
+                var tw = t.el.offsetWidth || 120;
+                var tx = side === 'r' ? Math.min(w - tw - 8, Math.max(t.sx + 46, w * 0.68)) : Math.max(8, Math.min(t.sx - 46 - tw, w * 0.32 - tw));
+                t.el.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
+                t.el.style.opacity = t.fade.toFixed(2);
+                var ex = side === 'r' ? tx : tx + tw, ey = ty + 15;
+                lines += '<line x1="' + t.sx.toFixed(1) + '" y1="' + t.sy.toFixed(1) + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '" opacity="' + t.fade.toFixed(2) + '"' + (t.item.id === selected ? ' class="is-sel"' : '') + '/>' +
+                    '<circle cx="' + t.sx.toFixed(1) + '" cy="' + t.sy.toFixed(1) + '" r="3.5" opacity="' + t.fade.toFixed(2) + '"/>';
+            });
+        });
+        linesEl.innerHTML = lines;
+    }
+
+    // ------------------------------------------------------------ views
+    var VIEWS = { front: 0, left: Math.PI / 2, back: Math.PI, right: -Math.PI / 2 };
+    var turnTo = null;
+    function goTo(view) {
+        var az = VIEWS[view];
+        if (az === undefined) { return; }
+        orbit.autoRotate = false;
+        turnTo = az;
+    }
+    function currentView() {
+        var az = orbit.getAzimuthalAngle(), best = 'front', bd = 9;
+        Object.keys(VIEWS).forEach(function (k) {
+            var d = Math.abs(Math.atan2(Math.sin(az - VIEWS[k]), Math.cos(az - VIEWS[k])));
+            if (d < bd) { bd = d; best = k; }
+        });
+        return best;
+    }
+    viewBtns.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (b) { goTo(b.getAttribute('data-view')); }
+    });
+    renderer.domElement.addEventListener('pointerdown', function () { orbit.autoRotate = false; turnTo = null; });
+    stageEl.addEventListener('keydown', function (e) {
+        var order = ['front', 'left', 'back', 'right'], i = order.indexOf(currentView());
+        if (e.key === 'ArrowRight') { goTo(order[(i + 1) % 4]); e.preventDefault(); }
+        if (e.key === 'ArrowLeft') { goTo(order[(i + 3) % 4]); e.preventDefault(); }
+    });
+
+    function select(id) {
+        selected = id;
+        var it = null;
+        lastList.forEach(function (x) { if (x.id === id) { it = x; } });
+        if (it) {
+            var a = it.sash ? 'Chest_L' : it.anchor;
+            var view = /Sleeve.*_L/.test(a) ? 'left' : /Sleeve.*_R/.test(a) ? 'right' : a === 'UpperBack' ? 'back' : 'front';
+            if (view !== currentView()) { goTo(view); }
+        }
+        tagEls.forEach(function (t) { t.el.classList.toggle('is-sel', t.item.id === selected); });
+        showInfo();
+    }
+
+    function showInfo() {
+        var it = null;
+        lastList.forEach(function (x) { if (x.id === selected) { it = x; } });
+        var html = '';
+        if (it) {
+            html += '<div class="ug-card"><h3>' + esc(it.name) + '</h3><p><strong>Where it goes:</strong> ' + esc(it.where) + '</p><p>' + esc(it.why) + '</p></div>';
+        } else {
+            html += '<div class="ug-card ug-hint"><h3>Tap a tag</h3><p>Each tag points to something on the uniform. Drag to turn the shirt, or use the buttons under it.</p></div>';
+        }
+        html += '<p class="ug-list-title">On this uniform</p><ul class="ug-list">' +
+            lastList.filter(function (x) { return !x.nopin; }).map(function (x) { return '<li><button type="button" data-id="' + x.id + '"' + (x.id === selected ? ' aria-current="true"' : '') + '>' + esc(x.name) + '</button></li>'; }).join('') + '</ul>';
+        info.innerHTML = html;
+        info.querySelectorAll('button[data-id]').forEach(function (b) { b.addEventListener('click', function () { select(b.getAttribute('data-id')); }); });
+    }
+
+    // ------------------------------------------------------------ colors
+    var COLORS = { cub: 0x2a4c8f, scout: 0xc4ad82, adult: 0xbfa77c };
+    function recolor() {
+        if (!twill) { return; }
+        twill.color.setHex(COLORS[state.uniform]);
+        buttonsMat.color.setHex(state.uniform === 'cub' ? 0x1b2f57 : 0x9c8760);
+    }
+
+    // ------------------------------------------------------------ loop
+    function animate() {
+        requestAnimationFrame(animate);
+        var dt = Math.min(clock.getDelta(), 0.05);
+        if (mixer && !stillMotion) { mixer.update(dt); }
+        if (turnTo !== null) {
+            var az = orbit.getAzimuthalAngle(), d = Math.atan2(Math.sin(turnTo - az), Math.cos(turnTo - az));
+            var step = stillMotion ? d : d * Math.min(1, dt * 6);
+            var r = Math.hypot(camera.position.x, camera.position.z), na = az + step;
+            camera.position.x = Math.sin(na) * r; camera.position.z = Math.cos(na) * r;
+            if (Math.abs(d) < 0.003) { turnTo = null; }
+        }
+        // patches pop in
+        var now = performance.now();
+        patchGroup.forEach(function (o) {
+            var b = o.mesh.userData.born;
+            if (!b) { return; }
+            var t = Math.min(1, (now - b) / 450), u = t - 1, s = stillMotion ? 1 : 1 + 2.70158 * u * u * u + 1.70158 * u * u;
+            o.mesh.scale.setScalar(Math.max(0.01, s));
+            if (t >= 1) { o.mesh.userData.born = 0; o.mesh.scale.setScalar(1); }
+        });
+        orbit.update();
+        renderer.render(scene, camera);
+        placeTags();
+        viewBtns.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-view') === currentView() ? 'true' : 'false'); });
+    }
+
+    // ------------------------------------------------------------ start
+    var loading = root.querySelector('.ug-loading');
+    new GLTFLoader().load(root.getAttribute('data-model'), function (gltf) {
+        shirt = gltf.scene;
+        scene.add(shirt);
+        shirt.traverse(function (o) {
+            if (o.name && o.name.indexOf('Anchor_') === 0) { anchors[o.name.slice(7)] = o; }
+            if (o.isMesh) {
+                if (o.material.name === 'Uniform_Twill') { twill = o.material; }
+                if (o.material.name === 'Buttons') { buttonsMat = o.material; }
+            }
+        });
+        if (gltf.animations.length) {
+            mixer = new THREE.AnimationMixer(shirt);
+            mixer.clipAction(gltf.animations[0]).play();
+        }
+        shirt.updateMatrixWorld(true);
+        recolor();
+        render();
+        if (loading) { loading.remove(); }
+        stageEl.classList.add('is-ready');
+    }, function (e) {
+        if (loading && e.total) { loading.textContent = 'Loading the uniform… ' + Math.round(e.loaded / e.total * 100) + '%'; }
+    }, function () { fallback(); });
+
+    buildControls();
+    sizeTo();
+    animate();
+})();
