@@ -1,0 +1,26 @@
+{%- comment -%}
+  Rotating photo gallery. Shows every image in the unit's photo folder.
+  Add or remove photos in that folder on GitHub and the gallery follows.
+{%- endcomment -%}
+{%- assign prefix = '/' | append: include.folder | append: '/' -%}
+{%- assign files = site.static_files | where_exp: "f", "f.path contains prefix" | sort: "path" -%}
+{%- assign shown = 0 -%}
+<div class="gallery" aria-roledescription="carousel" aria-label="{{ include.name }} photos">
+    <div class="slides">
+    {%- for f in files -%}
+        {%- assign ext = f.extname | downcase -%}
+        {%- if ext == '.jpg' or ext == '.jpeg' or ext == '.png' or ext == '.webp' or ext == '.gif' -%}
+        <figure class="slide{% if shown == 0 %} is-on{% endif %}">
+            <img src="{{ base }}{{ f.path | remove_first: '/' }}" alt="{{ include.name }} photo" {% if shown > 0 %}loading="lazy" {% endif %}decoding="async">
+        </figure>
+        {%- assign shown = shown | plus: 1 -%}
+        {%- endif -%}
+    {%- endfor -%}
+    </div>
+    {%- if shown > 1 -%}
+    <button class="g-btn g-prev" type="button" aria-label="Previous photo">‹</button>
+    <button class="g-btn g-next" type="button" aria-label="Next photo">›</button>
+    <div class="g-dots" role="group" aria-label="Choose a photo"></div>
+    {%- endif -%}
+    {%- if shown == 0 -%}<p class="g-empty">Photos coming soon</p>{%- endif -%}
+</div>

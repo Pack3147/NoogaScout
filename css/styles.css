@@ -181,19 +181,6 @@ header {
 }
 
 /* Background styling for the index page */
-#index-page #background {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    width: 175%;
-    height: 175%;
-    background: url('../assets/CosmosWheel3.png') no-repeat center center;
-    background-size: contain;
-    transform: translate(-50%, -50%) scale(2,1);
-    transform-origin: center center;
-    animation: rotateBg 240s linear infinite;
-    z-index: -20; /* Ensure background is behind everything */
-}
 
 /* Overlay styling for the index page */
 #index-page #overlay {
@@ -473,19 +460,6 @@ header {
 }
 
 /* Background styling for the index page */
-#index-page #background {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    width: 175%;
-    height: 175%;
-    background: url('../assets/CosmosWheel3.png') no-repeat center center;
-    background-size: contain;
-    transform: translate(-50%, -50%) scale(2,1);
-    transform-origin: center center;
-    animation: rotateBg 240s linear infinite;
-    z-index: -20; /* Ensure background is behind everything */
-}
 
 /* Overlay styling for the index page */
 #index-page #overlay {

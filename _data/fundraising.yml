@@ -1,0 +1,25 @@
+# Mulch sale fundraiser. Edit the text, prices and link here.
+title: Mulch Sale Fundraiser
+intro: Support Pack 3147, Troop 147 and Troop 1147 by buying high-quality local mulch.
+buy_link: https://cub-scout-pack-3147-107276.square.site/
+buy_label: Buy mulch now
+products:
+  - name: Brown Mulch
+    image: assets/Mulch-Brown.jpg
+    description: Most popular! Cowart Premium Brown Mulch is a rich, long-lasting ground cover made from recycled wood and biodegradable colorants.
+  - name: Black Mulch
+    image: assets/Mulch-Black.jpg
+    description: Cowart Premium Black Mulch is a high-quality, long-lasting ground cover made from recycled wood and biodegradable colorants.
+services:
+  - name: Pickup
+    price: $6.50 per bag
+    image: assets/loading.png
+    description: Bring your truck or trailer to Ooltewah United Methodist Church and Scouts will load your mulch on weekends March 1st through 16th.
+  - name: Delivery
+    price: $8.00 per bag
+    image: assets/delivery.png
+    description: We deliver to homes within 10 miles (as the crow flies) of Ooltewah United Methodist Church. We need to be able to drive onto your property and unload within a few feet of where we park.
+  - name: Delivery and Spread
+    price: $10.00 per bag
+    image: assets/spreading.png
+    description: Scouts open the bags, rake the mulch into your flower beds and take the empty bags away. They don't remove old mulch or pull weeds.

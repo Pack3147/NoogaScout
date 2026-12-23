@@ -1,0 +1,70 @@
+# One entry per unit. Pages pick their unit with "unit:" in their front matter.
+pack:
+  name: Pack 3147
+  kind: Cub Scouts
+  ages: Ages 5 to 11
+  folder: pack
+  photos: photos/pack-3147
+  tagline: Building character, outdoor fun and adventure for kids in kindergarten through 5th grade.
+  color: "#003f87"
+  deep: "#00224d"
+  accent: "#fcd116"
+  on_accent: "#00224d"
+  nav:
+    - { title: Home, url: index.html }
+    - { title: About, url: about.html }
+    - { title: Program, url: program.html }
+    - { title: Calendar, url: calendar.html }
+    - { title: Join, url: registration.html }
+    - { title: Forms, url: forms.html }
+    - { title: Resources, url: resources.html }
+troop147:
+  name: Troop 147
+  kind: Scouts BSA, boys troop
+  ages: Ages 11 to 17
+  folder: boys
+  photos: photos/troop-147
+  tagline: Leadership, high adventure and service, led by the Scouts themselves.
+  color: "#a3141e"
+  deep: "#5a0a10"
+  accent: "#ffd9c7"
+  on_accent: "#5a0a10"
+  nav:
+    - { title: Home, url: index.html }
+    - { title: About, url: about.html }
+    - { title: Calendar, url: calendar.html }
+    - { title: Join, url: registration.html }
+    - { title: Forms, url: forms.html }
+    - { title: Resources, url: resources.html }
+troop1147:
+  name: Troop 1147
+  kind: Scouts BSA, girls troop
+  ages: Ages 11 to 17
+  folder: girls
+  photos: photos/troop-1147
+  tagline: Outdoor adventure and leadership, run by the young women of the troop.
+  color: "#5b2a86"
+  deep: "#2f1248"
+  accent: "#e6d4ff"
+  on_accent: "#2f1248"
+  nav:
+    - { title: Home, url: index.html }
+    - { title: About, url: about.html }
+    - { title: Calendar, url: calendar.html }
+    - { title: Join, url: registration.html }
+    - { title: Forms, url: forms.html }
+    - { title: Resources, url: resources.html }
+hub:
+  name: NoogaScout
+  kind: Pack 3147, Troop 147 and Troop 1147
+  ages: Ooltewah, Tennessee
+  folder: ""
+  photos: photos/shared
+  tagline: Supporting the Scouts of Ooltewah.
+  color: "#16324f"
+  deep: "#0a1628"
+  accent: "#f2c14e"
+  on_accent: "#0a1628"
+  nav:
+    - { title: Home, url: index.html }
+    - { title: Fundraising, url: fundraising.html }

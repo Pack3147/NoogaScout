@@ -1,153 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fundraising - NoogaScout</title>
-    <link rel="stylesheet" href="css/styles.css"> <!-- Link to external CSS -->
-    <script>
-        var pageTitle = "Fundraising"; // Set the custom title for this page
+---
+layout: unit
+unit: hub
+title: Fundraising
+heading: Mulch Sale Fundraiser
+---
+{%- assign fr = site.data.fundraising -%}
+<p>{{ fr.intro }}</p>
+<a class="big-button" href="{{ fr.buy_link }}" target="_blank" rel="noopener">{{ fr.buy_label }}</a>
 
-        function includeHTML() {
-            var z, i, elmnt, file, xhttp;
-            z = document.getElementsByTagName("*");
-            for (i = 0; i < z.length; i++) {
-                elmnt = z[i];
-                file = elmnt.getAttribute("include-html");
-                if (file) {
-                    xhttp = new XMLHttpRequest();
-                    xhttp.onreadystatechange = function() {
-                        if (this.readyState == 4) {
-                            if (this.status == 200) {
-                                elmnt.innerHTML = this.responseText;
-                                if (elmnt.getAttribute("include-html") === "header.html") {
-                                    document.getElementById('page-title').innerText = pageTitle || "Cub Scout Pack 3147";
-                                }
-                            }
-                            if (this.status == 404) {
-                                elmnt.innerHTML = "Page not found.";
-                            }
-                            elmnt.removeAttribute("include-html");
-                            includeHTML();
-                        }
-                    }
-                    xhttp.open("GET", file, true);
-                    xhttp.send();
-                    return;
-                }
-            }
-        }
+<h3>Mulch options</h3>
+<div class="cards">
+{%- for p in fr.products %}
+    <div class="card">
+        <img src="{{ p.image }}" alt="{{ p.name }}" loading="lazy">
+        <div><h4>{{ p.name }}</h4><p>{{ p.description }}</p></div>
+    </div>
+{%- endfor %}
+</div>
 
-        // JSON data for mulch products
-        const mulchItems = [
-            {
-                name: "Brown Mulch",
-                description: "MOST POPULAR! Cowart Premium Brown Mulch is a rich, long-lasting ground cover made from recycled wood and biodegradable colorants.",
-                image: "assets/Mulch-Brown.jpg"
-            },
-            {
-                name: "Black Mulch",
-                description: "Cowart Premium Black Mulch is a high-quality, long-lasting ground cover made from recycled wood and biodegradable colorants.",
-                image: "assets/Mulch-Black.jpg"
-            }
-            //{
-           //     name: "Red Mulch",
-           //     description: "Cowart Premium Red Mulch is a vibrant, long-lasting ground cover made from recycled wood and biodegradable colorants.",
-           //     image: "assets/Mulch-Red.jpg"
-           // }
-        ];
-
-        // JSON data for services with descriptions
-        const serviceOptions = [
-            {
-                service: "Pickup",
-                price: "$6.50 per bag",
-                image: "assets/loading.png",
-                description: "Bring your truck or trailer to Ooltewah United Methodist Church and Scouts will load your mulch on weekends March 1st through 16th."
-            },
-            {
-                service: "Delivery",
-                price: "$8.00 per bag",
-                image: "assets/delivery.png",
-                description: "We offer mulch delivery to residences within a 10-mile radius (as the crow flies) from Ooltewah United Methodist Church. To ensure a smooth drop-off, we must be able to drive onto your property and unload within a few feet of our parking spot."
-            },
-             {
-                service: "Delivery & Spread",
-                price: "$10.00 per bag",
-                image: "assets/spreading.png",
-                description: "Scouts will open bags, spread mulch into flower beds with a rake, and remove the empty bag. They will not remove old mulch or weed."
-            }
-        ];
-
-        // Function to load mulch items
-        function loadMulchItems() {
-            let container = document.getElementById('mulch-sale');
-            mulchItems.forEach(item => {
-                let card = document.createElement('div');
-                card.classList.add('card');
-                card.innerHTML = `
-                    <img src="${item.image}" alt="${item.name}" class="card-image">
-                    <div class="card-content">
-                        <h3 class="card-title">${item.name}</h3>
-                        <p class="card-description">${item.description}</p>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        // Function to load service options
-        function loadServiceOptions() {
-            let container = document.getElementById('service-options');
-            serviceOptions.forEach(service => {
-                let serviceCard = document.createElement('div');
-                serviceCard.classList.add('service-card');
-                serviceCard.innerHTML = `
-                    <img src="${service.image}" alt="${service.service}" class="service-image">
-                    <div class="service-content">
-                        <h4>${service.service}</h4>
-                        <p class="service-price">${service.price}</p>
-                        <p class="service-description">${service.description}</p>
-                    </div>
-                `;
-                container.appendChild(serviceCard);
-            });
-        }
-
-        // Load everything when the page is ready
-        window.onload = function() {
-            includeHTML();
-            loadMulchItems(); // ✅ This was missing before!
-            loadServiceOptions();
-        };
-    </script>
-</head>
-<body class="fundraiser-page">
-
-    <div include-html="header.html"></div>
-
-    <section class="content">
-        <h2>Mulch Sale Fundraiser</h2>
-        <p>Support your local Scouts Pack 3147 & Troops 147 & 1147 by purchasing high-quality local mulch! Below are our mulch options and service pricing.</p>
-
-        <!-- Mulch product selection -->
-        <h3>Mulch Options</h3>
-        <div id="mulch-sale" class="card-container"></div> <!-- ✅ This will now load mulch items properly -->
-
-        <!-- Buy Now Button -->
-        <div id="buy-now-button" style="display: flex; justify-content: center; margin-bottom: 20px;">
-            <a href="https://cub-scout-pack-3147-107276.square.site/" class="buy-now-btn">Buy Now</a>
-        </div>
-
-        <!-- Service selection -->
-        <section id="service-section">
-            <h3>Pricing Options</h3>
-            <div id="service-options" class="service-container"></div>
-        </section>
-
-    </section>
-
-    <div include-html="footer.html"></div>
-
-</body>
-</html>
+<h3>Pickup, delivery or spreading</h3>
+<div class="cards">
+{%- for s in fr.services %}
+    <div class="card">
+        <img src="{{ s.image }}" alt="{{ s.name }}" loading="lazy">
+        <div><h4>{{ s.name }}</h4><p class="price">{{ s.price }}</p><p>{{ s.description }}</p></div>
+    </div>
+{%- endfor %}
+</div>
+<a class="big-button" href="{{ fr.buy_link }}" target="_blank" rel="noopener">{{ fr.buy_label }}</a>

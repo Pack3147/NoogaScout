@@ -1,0 +1,44 @@
+# Shrinks large photos and removes hidden data (like phone GPS location)
+# whenever photos are added to the photos folders on the main branch.
+name: Clean up photos
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'photos/**'
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Shrink photos and strip location data
+        run: |
+          # Only touch photos added or changed in this push
+          base="${{ github.event.before }}"
+          if ! git cat-file -e "$base" 2>/dev/null; then base=$(git hash-object -t tree /dev/null); fi
+          git diff --name-only -z --diff-filter=AM "$base" "${{ github.sha }}" -- photos/ |
+          while IFS= read -r -d '' f; do
+            case "${f,,}" in
+              *.jpg|*.jpeg|*.png|*.webp)
+                mogrify -auto-orient -strip -resize '2000x2000>' -quality 85 "$f"
+                echo "cleaned $f" ;;
+            esac
+          done
+
+      - name: Save cleaned photos
+        run: |
+          if [ -n "$(git status --porcelain photos)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+            git add photos
+            git commit -m "Clean up new photos"
+            git push
+          fi

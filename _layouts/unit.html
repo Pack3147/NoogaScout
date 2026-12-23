@@ -1,0 +1,59 @@
+{%- assign u = site.data.units[page.unit] -%}
+{%- if page.unit == 'hub' -%}{%- assign base = '' -%}{%- else -%}{%- assign base = '../' -%}{%- endif -%}
+{%- assign here = page.path | split: '/' | last -%}
+{%- if here == nil or here == '' -%}{%- assign here = 'index.html' -%}{%- endif -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if page.title == 'Home' %}{{ u.name }}{% else %}{{ page.title }} | {{ u.name }}{% endif %} | NoogaScout</title>
+    <meta name="description" content="{{ u.name }}, {{ u.kind }} in Ooltewah, Tennessee. {{ u.tagline }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ base }}css/site.css">
+</head>
+<body class="unit-{{ page.unit }}{% if page.title == 'Home' %} is-home{% endif %}" style="--c:{{ u.color }};--deep:{{ u.deep }};--accent:{{ u.accent }};--on-accent:{{ u.on_accent }}">
+
+    <header class="topbar">
+        <a class="brand" href="{{ base }}index.html">NoogaScout</a>
+        <nav class="unit-pills" aria-label="Units">
+            <a href="{{ base }}pack/index.html"{% if page.unit == 'pack' %} aria-current="true"{% endif %}>Pack 3147</a>
+            <a href="{{ base }}boys/index.html"{% if page.unit == 'troop147' %} aria-current="true"{% endif %}>Troop 147</a>
+            <a href="{{ base }}girls/index.html"{% if page.unit == 'troop1147' %} aria-current="true"{% endif %}>Troop 1147</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <div class="hero-text">
+            <p class="kicker">{{ u.kind }} · {{ u.ages }}</p>
+            <h1>{% if page.title == 'Home' %}{{ u.name }}{% else %}{{ page.heading | default: page.title }}{% endif %}</h1>
+            {% if page.title == 'Home' %}<p class="tagline">{{ u.tagline }}</p>{% endif %}
+        </div>
+        {% if page.title == 'Home' %}{% include gallery.html folder=u.photos name=u.name %}{% endif %}
+    </section>
+
+    {% if u.nav.size > 1 %}
+    <nav class="subnav" aria-label="{{ u.name }} pages">
+        <div class="subnav-in">
+        {% for item in u.nav %}
+            <a href="{{ item.url }}"{% if item.url == here %} aria-current="page"{% endif %}>{{ item.title }}</a>
+        {% endfor %}
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="page">
+        {{ content }}
+    </main>
+
+    <footer class="site-footer">
+        <p><a href="{{ base }}index.html">NoogaScout</a> · <a href="{{ base }}fundraising.html">Fundraising</a></p>
+        <p>Ooltewah, Tennessee · Serving Hamilton County</p>
+        <p>&copy; {{ site.time | date: '%Y' }} NoogaScout</p>
+    </footer>
+
+    <script src="{{ base }}js/gallery.js" defer></script>
+</body>
+</html>

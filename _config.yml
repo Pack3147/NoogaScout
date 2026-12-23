@@ -1,0 +1,6 @@
+# NoogaScout site settings (GitHub Pages builds the site with Jekyll)
+title: NoogaScout
+description: Scouting units in Ooltewah, Tennessee
+exclude:
+  - README.md
+  - photos/README.md
