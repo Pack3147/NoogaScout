@@ -176,9 +176,20 @@
             return s + '<rect x="' + (x0 - 1) + '" y="' + (y0 - 1) + '" width="' + (W + 2) + '" height="' + (H + 2) + '" rx="1" fill="none" stroke="#e9e4d6" stroke-width="1.5"/></g>';
         },
         council: function () {
-            return stitched('<path d="M-22 -10 Q0 -20 22 -10 L20 12 Q0 16 -20 12 Z" fill="FILL" stroke="EDGE" stroke-width="2"/>', '#e9e2cf', '#b3202a') +
-                '<path d="M-14 4 L-6 -4 L0 2 L6 -6 L14 4 Z" fill="#2e7d4f" filter="url(#ug-soft)"/>' +
-                '<text y="12" text-anchor="middle" font-size="5" font-weight="700" fill="#b3202a" font-family="Arial,sans-serif">COUNCIL</text>';
+            // Council shoulder emblem: arched top that follows the shoulder seam, merrowed edge
+            var shape = 'M-23 -5 Q-23 -13 -15 -14.5 Q0 -17 15 -14.5 Q23 -13 23 -5 L23 9 Q23 14 18 14 L-18 14 Q-23 14 -23 9 Z';
+            return '<g filter="url(#ug-soft)">' +
+                '<defs><clipPath id="ug-csp"><path d="' + shape + '"/></clipPath></defs>' +
+                '<path d="' + shape + '" fill="#f3ecda"/>' +
+                '<g clip-path="url(#ug-csp)">' +
+                '<rect x="-24" y="-18" width="48" height="18" fill="#7fb3dc"/>' +
+                '<path d="M-24 2 L-14 -7 L-8 -2 L0 -10 L8 -3 L13 -6 L24 2 V6 H-24 Z" fill="#3d6b4f"/>' +
+                '<path d="M-24 5 L-16 -1 L-6 4 L4 -2 L14 3 L24 -1 V8 H-24 Z" fill="#244a35"/>' +
+                '<rect x="-24" y="6" width="48" height="10" fill="#f3ecda"/>' +
+                '</g>' +
+                '<text y="12.2" text-anchor="middle" font-size="5.2" font-weight="700" fill="#b3202a" font-family="Arial,sans-serif" letter-spacing=".3">COUNCIL</text>' +
+                '<path d="' + shape + '" fill="none" stroke="#b3202a" stroke-width="2.4"/>' +
+                '<path d="' + shape + '" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".6" stroke-dasharray="1 1"/></g>';
         },
         numerals: function (num, cub) {
             var w = 11, s = '', x0 = -(num.length * w) / 2 + w / 2;
@@ -231,13 +242,13 @@
         add({ id: 'strip', view: 'front', x: 147, y: 197, svg: P.strip(cub), name: 'Program strip',
             where: 'Directly above the right pocket. Most shirts come with it sewn on.',
             why: 'Identifies the program. The name plate and any interpreter strip or jamboree patch sit above it.' });
-        add({ id: 'name', view: 'front', x: 147, y: 182, svg: P.nameplate(), name: 'Name plate',
+        if (!cub) add({ id: 'name', view: 'front', x: 147, y: 182, svg: P.nameplate(), name: 'Name plate',
             where: 'Centered above the program strip, over the right pocket.',
             why: 'Optional, but handy at camp and big events.' });
 
         if (cub) {
-            // Fixed diamond on the left pocket: Tiger at the top, Wolf left, Bear right, Lion at the bottom.
-            var SPOT = { tiger: [0, -19, 'top'], wolf: [-19, 0, 'left'], bear: [19, 0, 'right'], lion: [0, 19, 'bottom'] };
+            // Fixed diamond on the left pocket: Lion at the top, Tiger left, Wolf right, Bear at the bottom.
+            var SPOT = { lion: [0, -19, 'top'], tiger: [-19, 0, 'left'], wolf: [19, 0, 'right'], bear: [0, 19, 'bottom'] };
             if (state.webelos) {
                 add({ id: 'webelos', view: 'front', x: 253, y: 258, svg: P.webelos(), name: 'Webelos badge',
                     where: 'Centered on the left pocket.', why: 'Rank badge for 4th graders. It is designed for the tan shirt but can be worn on the blue one.' });
@@ -350,10 +361,6 @@
         // Right sleeve (wearer's right)
         add({ id: 'flag', view: 'right', x: 200, y: 134, svg: P.flag(), name: 'U.S. flag',
             where: 'Right sleeve, position 1, centered just below the shoulder seam.', why: 'Comes sewn on most shirts. Scouting America uses the standard flag, with the stars at the upper left as you look at it. The reversed flag is for military uniforms.' });
-        if (cub) {
-            add({ id: 'den', view: 'right', x: 200, y: 157, svg: P.den(state.den), name: 'Den number',
-                where: 'Right sleeve, position 2, directly below and touching the flag.', why: 'Shows which den the Scout belongs to.' });
-        }
         if (state.uniform === 'scout' && state.patrol) {
             add({ id: 'patrol', view: 'right', x: 200, y: 166, svg: P.patrol(state.rank === 'aol'), name: state.rank === 'aol' ? 'Arrow of Light patrol emblem' : 'Patrol emblem',
                 where: 'Right sleeve, below the U.S. flag.', why: 'Each patrol picks its own emblem and name.' });
@@ -659,7 +666,7 @@
                 check('ug-cubmedal', 'Religious emblem', state.cubMedal) +
                 check('ug-denner', 'Denner cord', state.denner) +
                 check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div>' +
-                '<label class="ug-field">Den number ' + select2('ug-den', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) { return { id: n, name: n }; }), state.den) + '</label></fieldset>';
+                '</fieldset>';
         }
         if (u === 'scout') {
             h += '<fieldset><legend>Current rank</legend><div class="ug-chips">' +
