@@ -258,9 +258,19 @@ window.__ug3d = 'started';
 
 
     function loop(color) {
-        return '<g filter="url(#ug-soft)"><rect x="-15" y="-7" width="30" height="14" rx="3" fill="' + LOOP_COLORS[color] + '"/>' +
-            '<rect x="-15" y="-7" width="30" height="4" rx="2" fill="rgba(255,255,255,.18)"/></g>';
+        // Shoulder loop seen from above: a band about 2 inches wide (along the strap, left to right here)
+        // wrapped over the full width of the epaulet (top to bottom here), darker where it bends over the edges.
+        var c = LOOP_COLORS[color];
+        return '<g><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1">' +
+            '<stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".18" stop-color="#000" stop-opacity=".08"/>' +
+            '<stop offset=".5" stop-color="#fff" stop-opacity=".10"/><stop offset=".82" stop-color="#000" stop-opacity=".08"/>' +
+            '<stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient></defs>' +
+            '<rect x="-13.5" y="-12" width="27" height="24" rx="2.5" fill="' + c + '"/>' +
+            '<rect x="-13.5" y="-12" width="27" height="24" rx="2.5" fill="url(#lg)"/>' +
+            '<path d="M-11.8 -11 V11 M11.8 -11 V11" stroke="rgba(0,0,0,.35)" stroke-width=".7" stroke-dasharray="1.2 .9"/>' +
+            '<path d="M-13 -11.5 V11.5 M13 -11.5 V11.5" stroke="rgba(255,255,255,.18)" stroke-width=".6"/></g>';
     }
+
     // ----------------------------------------------------------- controls
     function check(id, label, on) { return '<label class="ug-check"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; }
     function radio(name, id, label, on) { return '<label class="ug-chip"><input type="radio" name="' + name + '" value="' + id + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; }
@@ -413,8 +423,8 @@ window.__ug3d = 'started';
         var lc = loopColor();
         if (lc) {
             var why = LOOP_NAMES[lc] + '. The color shows the program the wearer serves in.';
-            add({ id: 'loop-l', anchor: 'Epaulet_L', dx: 0.03, dy: 0, w: 32, h: 16, svg: loop(lc, 0), name: 'Shoulder loops', where: 'On both shoulder straps (epaulets).', why: why });
-            add({ id: 'loop-r', anchor: 'Epaulet_R', dx: -0.03, dy: 0, w: 32, h: 16, svg: loop(lc, 0), name: 'Shoulder loops', nopin: true, where: 'On both shoulder straps (epaulets).', why: why });
+            add({ id: 'loop-l', anchor: 'Epaulet_L', dx: 0.035, dy: 0, w: 27, h: 24, bend: 10, svg: loop(lc), name: 'Shoulder loops', where: 'On both shoulder straps (epaulets).', why: why });
+            add({ id: 'loop-r', anchor: 'Epaulet_R', dx: -0.035, dy: 0, w: 27, h: 24, bend: 10, svg: loop(lc), name: 'Shoulder loops', nopin: true, where: 'On both shoulder straps (epaulets).', why: why });
         }
 
         // Left sleeve
@@ -640,7 +650,14 @@ window.__ug3d = 'started';
             var pose = surfacePose(it.anchor, it.dx, it.dy);
             var mat = new THREE.MeshStandardMaterial({ map: patchTexture(it.svg, it.w, it.h), transparent: true, alphaTest: 0.04, roughness: 0.85, metalness: 0,
                 polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-            var mesh = new THREE.Mesh(new THREE.PlaneGeometry(it.w * S, it.h * S), mat);
+            var geo = new THREE.PlaneGeometry(it.w * S, it.h * S, 1, it.bend ? 10 : 1);
+            if (it.bend) {
+                // Curve down at the edges so the loop wraps over the strap
+                var pa = geo.attributes.position;
+                for (var v = 0; v < pa.count; v++) { var yy = pa.getY(v); pa.setZ(v, -it.bend * yy * yy); }
+                geo.computeVertexNormals();
+            }
+            var mesh = new THREE.Mesh(geo, mat);
             mesh.position.copy(pose.local);
             mesh.quaternion.copy(pose.quat);
             mesh.userData.born = shownIds[it.id] ? 0 : now;

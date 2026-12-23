@@ -334,8 +334,8 @@
         var lc = loopColor();
         if (lc) {
             var loopInfo = { name: 'Shoulder loops', where: 'On both shoulder straps (epaulets).', why: LOOP_NAMES[lc] + '. The color shows the program the wearer serves in.' };
-            add(Object.assign({ id: 'loop-l', view: 'front', x: 272, y: 80, svg: loop(lc, 1) }, loopInfo));
-            add(Object.assign({ id: 'loop-r', view: 'front', x: 128, y: 80, svg: loop(lc, -1), nopin: true }, loopInfo));
+            add(Object.assign({ id: 'loop-l', view: 'front', x: 278, y: 83, svg: loop(lc, 1) }, loopInfo));
+            add(Object.assign({ id: 'loop-r', view: 'front', x: 122, y: 83, svg: loop(lc, -1), nopin: true }, loopInfo));
         }
 
         // Left sleeve (wearer's left)
@@ -376,8 +376,10 @@
     }
 
     function loop(color, dir) {
-        return '<g transform="rotate(' + (dir * 16) + ')" filter="url(#ug-soft)"><rect x="-14" y="-6" width="28" height="12" rx="3" fill="' + LOOP_COLORS[color] + '"/>' +
-            '<rect x="-14" y="-6" width="28" height="4" rx="2" fill="rgba(255,255,255,.18)"/></g>';
+        // Seen from the front: the band wrapped over the strap near the shoulder seam, about 2 inches wide
+        return '<g transform="rotate(' + (dir * 21) + ')" filter="url(#ug-soft)"><rect x="-13" y="-6" width="26" height="12" rx="2" fill="' + LOOP_COLORS[color] + '"/>' +
+            '<rect x="-13" y="-6" width="26" height="3.5" rx="1.5" fill="rgba(255,255,255,.18)"/><rect x="-13" y="3" width="26" height="3" rx="1.5" fill="rgba(0,0,0,.25)"/>' +
+            '<path d="M-12 -5 V5 M12 -5 V5" stroke="rgba(0,0,0,.3)" stroke-width=".6" stroke-dasharray="1 .8"/></g>';
     }
     function kerchiefFront(color) {
         var fill = color === 'plaid' ? 'url(#ug-plaid)' : color;
