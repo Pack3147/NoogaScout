@@ -346,7 +346,7 @@ window.__ug3d = 'started';
         add({ id: 'strip', anchor: 'AbovePocket_R', dx: 0, dy: -0.006, w: 60, h: 14, svg: P.strip(cub), name: 'Program strip',
             where: 'Directly above the right pocket. Most shirts come with it sewn on.',
             why: 'Identifies the program. The name plate and any interpreter strip or jamboree patch sit above it.' });
-        if (!cub) add({ id: 'name', anchor: 'AbovePocket_R', dx: 0, dy: 0.026, w: 48, h: 16, svg: P.nameplate(), name: 'Name plate',
+        if (state.uniform === 'adult') add({ id: 'name', anchor: 'AbovePocket_R', dx: 0, dy: 0.026, w: 48, h: 16, svg: P.nameplate(), name: 'Name plate',
             where: 'Centered above the program strip, over the right pocket.', why: 'Optional, but handy at camp and big events.' });
 
         if (cub) {

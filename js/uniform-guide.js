@@ -242,7 +242,7 @@
         add({ id: 'strip', view: 'front', x: 147, y: 197, svg: P.strip(cub), name: 'Program strip',
             where: 'Directly above the right pocket. Most shirts come with it sewn on.',
             why: 'Identifies the program. The name plate and any interpreter strip or jamboree patch sit above it.' });
-        if (!cub) add({ id: 'name', view: 'front', x: 147, y: 182, svg: P.nameplate(), name: 'Name plate',
+        if (state.uniform === 'adult') add({ id: 'name', view: 'front', x: 147, y: 182, svg: P.nameplate(), name: 'Name plate',
             where: 'Centered above the program strip, over the right pocket.',
             why: 'Optional, but handy at camp and big events.' });
 
