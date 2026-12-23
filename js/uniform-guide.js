@@ -149,12 +149,30 @@
             return stitched('<rect x="-28" y="-5.5" width="56" height="11" rx="2" fill="FILL" stroke="EDGE" stroke-width="1.5"/>', cub ? '#24447f' : '#d6c398', cub ? '#e8c34a' : '#b3202a') +
                 '<text y="3" text-anchor="middle" font-size="6.6" font-weight="700" fill="' + (cub ? '#e8c34a' : '#b3202a') + '" font-family="Arial,sans-serif" letter-spacing=".6">' + (cub ? 'CUB SCOUTS' : 'SCOUTING AMERICA') + '</text>';
         },
-        flag: function (flip) {
-            var s = '<g filter="url(#ug-soft)"' + (flip ? ' transform="scale(-1,1)"' : '') + '><rect x="-17" y="-11" width="34" height="22" fill="#fff" stroke="#d8d8d8" stroke-width="1"/>';
-            for (var i = 0; i < 7; i++) { s += '<rect x="-17" y="' + (-11 + i * 3.4) + '" width="34" height="1.7" fill="#b3202a"/>'; }
-            s += '<rect x="-17" y="-11" width="14" height="12" fill="#1f3f8f"/>';
-            for (var r = 0; r < 3; r++) { for (var c = 0; c < 4; c++) { s += '<circle cx="' + (-15 + c * 3.4) + '" cy="' + (-8.5 + r * 3.4) + '" r=".7" fill="#fff"/>'; } }
-            return s + '</g>';
+        flag: function () {
+            // U.S. flag, 10:19 proportions: 13 stripes, canton over the top 7 stripes, 50 stars (rows of 6 and 5).
+            // Scouting America wears it in standard orientation: stars at the upper left as you look at it.
+            var W = 38, H = 20, x0 = -W / 2, y0 = -H / 2, sh = H / 13, cw = W * 0.4, chh = sh * 7;
+            var s = '<g><rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="#fff"/>';
+            for (var i = 0; i < 13; i += 2) { s += '<rect x="' + x0 + '" y="' + (y0 + i * sh).toFixed(3) + '" width="' + W + '" height="' + sh.toFixed(3) + '" fill="#b22234"/>'; }
+            s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + cw + '" height="' + chh.toFixed(3) + '" fill="#3c3b6e"/>';
+            var star = function (cx, cy, r) {
+                var p = '';
+                for (var k = 0; k < 10; k++) {
+                    var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.38 : r;
+                    p += (k ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(3) + ' ' + (cy + Math.sin(a) * rr).toFixed(3);
+                }
+                return p + 'Z';
+            };
+            var d = '';
+            for (var row = 0; row < 9; row++) {
+                var n = row % 2 ? 5 : 6;
+                for (var c = 0; c < n; c++) {
+                    d += star(x0 + cw / 12 * (row % 2 ? 2 * c + 2 : 2 * c + 1), y0 + chh / 10 * (row + 1), 0.42);
+                }
+            }
+            s += '<path d="' + d + '" fill="#fff"/>';
+            return s + '<rect x="' + (x0 - 1) + '" y="' + (y0 - 1) + '" width="' + (W + 2) + '" height="' + (H + 2) + '" rx="1" fill="none" stroke="#e9e4d6" stroke-width="1.5"/></g>';
         },
         council: function () {
             return stitched('<path d="M-22 -10 Q0 -20 22 -10 L20 12 Q0 16 -20 12 Z" fill="FILL" stroke="EDGE" stroke-width="2"/>', '#e9e2cf', '#b3202a') +
@@ -322,8 +340,8 @@
         }
 
         // Right sleeve (wearer's right)
-        add({ id: 'flag', view: 'right', x: 200, y: 134, svg: P.flag(true), name: 'U.S. flag',
-            where: 'Right sleeve, position 1, centered just below the shoulder seam.', why: 'Comes sewn on most shirts. The stars face forward, as if the flag were moving ahead.' });
+        add({ id: 'flag', view: 'right', x: 200, y: 134, svg: P.flag(), name: 'U.S. flag',
+            where: 'Right sleeve, position 1, centered just below the shoulder seam.', why: 'Comes sewn on most shirts. Scouting America uses the standard flag, with the stars at the upper left as you look at it. The reversed flag is for military uniforms.' });
         if (cub) {
             add({ id: 'den', view: 'right', x: 200, y: 157, svg: P.den(state.den), name: 'Den number',
                 where: 'Right sleeve, position 2, directly below and touching the flag.', why: 'Shows which den the Scout belongs to.' });
