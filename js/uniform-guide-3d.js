@@ -326,12 +326,14 @@ window.__ug3d = 'started';
                 add({ id: 'webelos', anchor: 'Pocket_L', dx: 0, dy: 0, w: 50, h: 34, svg: P.webelos(), name: 'Webelos badge',
                     where: 'Centered on the left pocket.', why: 'Rank badge for 4th graders. It is designed for the tan shirt but can be worn on the blue one.' });
             } else {
-                var slot = 0, pos = [[-0.031, 0.031], [0.031, 0.031], [-0.031, -0.031], [0.031, -0.031]];
+                // Fixed diamond on the left pocket: Tiger at the top, Wolf left, Bear right, Lion at the bottom.
+                // Each rank keeps its own spot whether or not the others are earned.
+                var SPOT = { tiger: [0, 0.04, 'top'], wolf: [-0.04, 0, 'left'], bear: [0.04, 0, 'right'], lion: [0, -0.04, 'bottom'] };
                 CUB_RANKS.forEach(function (r) {
                     if (!state.cubRanks[r.id]) { return; }
-                    var p = pos[slot++];
-                    add({ id: 'cub-' + r.id, anchor: 'Pocket_L', dx: p[0], dy: p[1], w: 32, h: 32, svg: P.diamond(r.color, '#f3e2a6', 14), name: r.name + ' badge',
-                        where: 'Left pocket, patch position ' + slot + ' of 4, in the order earned.', why: 'Earned in ' + r.grade + '. Earlier rank badges stay on as new ones are added.' });
+                    var p = SPOT[r.id];
+                    add({ id: 'cub-' + r.id, anchor: 'Pocket_L', dx: p[0], dy: p[1], w: 30, h: 30, svg: P.diamond(r.color, '#f3e2a6', 13), name: r.name + ' badge',
+                        where: 'Left pocket, ' + p[2] + ' of the diamond. It keeps this spot even if other ranks are not earned.', why: 'Earned in ' + r.grade + '. Earlier rank badges stay on as new ones are added.' });
                 });
             }
             if (state.cubAol) {
