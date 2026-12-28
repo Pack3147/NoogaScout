@@ -248,7 +248,9 @@
 
         if (cub) {
             // Fixed diamond on the left pocket: Lion at the top, Tiger left, Wolf right, Bear at the bottom.
-            var SPOT = { lion: [0, -19, 'top'], tiger: [-19, 0, 'left'], wolf: [19, 0, 'right'], bear: [0, 19, 'bottom'] };
+            // Spacing equals the badge's half-width (14 plus stroke) so the four touch edge to edge.
+            var D = 15.6;
+            var SPOT = { lion: [0, -D, 'top'], tiger: [-D, 0, 'left'], wolf: [D, 0, 'right'], bear: [0, D, 'bottom'] };
             if (state.webelos) {
                 add({ id: 'webelos', view: 'front', x: 253, y: 258, svg: P.webelos(), name: 'Webelos badge',
                     where: 'Centered on the left pocket.', why: 'Rank badge for 4th graders. It is designed for the tan shirt but can be worn on the blue one.' });

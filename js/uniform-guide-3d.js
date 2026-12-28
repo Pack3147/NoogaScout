@@ -356,7 +356,9 @@ window.__ug3d = 'started';
             } else {
                 // Fixed diamond on the left pocket: Lion at the top, Tiger left, Wolf right, Bear at the bottom.
                 // Each rank keeps its own spot whether or not the others are earned.
-                var SPOT = { lion: [0, 0.04, 'top'], tiger: [-0.04, 0, 'left'], wolf: [0.04, 0, 'right'], bear: [0, -0.04, 'bottom'] };
+                // Spacing equals the badge's half-width (13 units plus stroke, about 14.8 units of 0.0019 m) so the four touch edge to edge.
+                var D = 0.028;
+                var SPOT = { lion: [0, D, 'top'], tiger: [-D, 0, 'left'], wolf: [D, 0, 'right'], bear: [0, -D, 'bottom'] };
                 CUB_RANKS.forEach(function (r) {
                     if (!state.cubRanks[r.id]) { return; }
                     var p = SPOT[r.id];
