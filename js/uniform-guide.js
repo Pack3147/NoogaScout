@@ -246,12 +246,13 @@
                 '<path d="' + shape + '" fill="none" stroke="#7a1820" stroke-width="1.8"/>' +
                 '<path d="' + shape + '" fill="none" stroke="rgba(255,255,255,.25)" stroke-width=".5" stroke-dasharray="0.9 0.9"/></g>';
         },
-        numerals: function (num, cub) {
-            // One small patch per digit: red numbers, on tan for the tan shirt and on blue for the blue Cub shirt.
-            var w = 10, s = '', x0 = -(num.length * w) / 2 + w / 2, bg = cub ? '#24447f' : '#d4c093';
+        numerals: function (num) {
+            // One red patch per digit, sewn edge to edge: white number, darker red border stitched just inside the edge.
+            var w = 10, s = '', x0 = -(num.length * w) / 2 + w / 2;
             for (var i = 0; i < num.length; i++) {
-                s += '<g transform="translate(' + (x0 + i * w) + ' 0)"><rect x="-4.6" y="-6.6" width="9.2" height="13.2" rx="1.2" fill="' + bg + '" stroke="#b3202a" stroke-width=".7"/>' +
-                    '<text y="3.9" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c8202a"' + (cub ? ' stroke="#f1e6c8" stroke-width=".35" paint-order="stroke"' : '') + ' font-family="Arial,sans-serif">' + num[i] + '</text></g>';
+                s += '<g transform="translate(' + (x0 + i * w) + ' 0)"><rect x="-5" y="-8" width="10" height="16" rx="0.6" fill="#b51f2a" stroke="#8e1620" stroke-width=".6"/>' +
+                    '<rect x="-3.9" y="-6.9" width="7.8" height="13.8" rx="0.4" fill="none" stroke="#8e1620" stroke-width=".7"/>' +
+                    '<text y="4.4" text-anchor="middle" font-size="12" font-weight="900" fill="#f2f2f2" font-family="Arial Black,Arial,sans-serif">' + num[i] + '</text></g>';
             }
             return s;
         },
@@ -400,8 +401,8 @@
         // Left sleeve (wearer's left)
         add({ id: 'council', view: 'left', x: 200, y: 130, svg: P.council(), name: 'Council shoulder emblem',
             where: 'Left sleeve, position 1, snug against the shoulder seam.', why: 'Shows your local council. Ours is the Cherokee Area Council.' });
-        add({ id: 'numerals', view: 'left', x: 200, y: 149, svg: P.numerals(numberFor(), cub), name: 'Unit numerals',
-            where: 'Left sleeve, position 2, touching the council emblem.', why: 'Your Pack or Troop number, one red numeral patch per digit.' });
+        add({ id: 'numerals', view: 'left', x: 200, y: 150, svg: P.numerals(numberFor()), name: 'Unit numerals',
+            where: 'Left sleeve, position 2, touching the council emblem.', why: 'Your Pack or Troop number: one red patch with a white number for each digit, sewn edge to edge.' });
         if (state.uniform === 'scout' && state.position !== 'none' && state.rank !== 'aol') {
             var po = find(POSITIONS, state.position);
             add({ id: 'position', view: 'left', x: 200, y: 200, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: po.name + ' badge',
