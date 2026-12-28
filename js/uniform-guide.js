@@ -90,7 +90,10 @@
     function rankById(id) { for (var i = 0; i < SCOUT_RANKS.length; i++) { if (SCOUT_RANKS[i].id === id) { return SCOUT_RANKS[i]; } } return null; }
     function find(list, id) { for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } } return list[0]; }
     function isTan() { return state.uniform !== 'cub'; }
-    function numberFor() { return (state.uniform === 'cub' || (state.uniform === 'scout' && state.rank === 'aol')) ? (UNIT === 'pack' ? UNIT_NUMBER : '3147') : UNIT_NUMBER; }
+    function numberFor() {
+        if (state.uniform === 'scout') { return '147'; }   // Scout tan shows the troop number
+        return (state.uniform === 'cub' || (state.uniform === 'scout' && state.rank === 'aol')) ? (UNIT === 'pack' ? UNIT_NUMBER : '3147') : UNIT_NUMBER;
+    }
     function loopColor() {
         if (state.uniform === 'adult') { return find(ROLES, state.role).loop; }
         if (state.uniform === 'scout') { return state.rank === 'aol' ? 'blue' : 'green'; }
@@ -246,13 +249,15 @@
                 '<path d="' + shape + '" fill="none" stroke="#7a1820" stroke-width="1.8"/>' +
                 '<path d="' + shape + '" fill="none" stroke="rgba(255,255,255,.25)" stroke-width=".5" stroke-dasharray="0.9 0.9"/></g>';
         },
-        numerals: function (num) {
-            // One red patch per digit, sewn edge to edge: white number, darker red border stitched just inside the edge.
+        numerals: function (num, troop) {
+            // One patch per digit, sewn edge to edge, with a border stitched just inside the edge.
+            // Pack: white number on red. Troop (Scout tan): green number on tan.
             var w = 10, s = '', x0 = -(num.length * w) / 2 + w / 2;
+            var bg = troop ? '#d2bd8f' : '#b51f2a', edge = troop ? '#2f5a32' : '#8e1620', ink = troop ? '#2f5a32' : '#f2f2f2';
             for (var i = 0; i < num.length; i++) {
-                s += '<g transform="translate(' + (x0 + i * w) + ' 0)"><rect x="-5" y="-8" width="10" height="16" rx="0.6" fill="#b51f2a" stroke="#8e1620" stroke-width=".6"/>' +
-                    '<rect x="-3.9" y="-6.9" width="7.8" height="13.8" rx="0.4" fill="none" stroke="#8e1620" stroke-width=".7"/>' +
-                    '<text y="4.4" text-anchor="middle" font-size="12" font-weight="900" fill="#f2f2f2" font-family="Arial Black,Arial,sans-serif">' + num[i] + '</text></g>';
+                s += '<g transform="translate(' + (x0 + i * w) + ' 0)"><rect x="-5" y="-8" width="10" height="16" rx="0.6" fill="' + bg + '" stroke="' + edge + '" stroke-width=".6"/>' +
+                    '<rect x="-3.9" y="-6.9" width="7.8" height="13.8" rx="0.4" fill="none" stroke="' + edge + '" stroke-width=".7"/>' +
+                    '<text y="4.4" text-anchor="middle" font-size="12" font-weight="900" fill="' + ink + '" font-family="Arial Black,Arial,sans-serif">' + num[i] + '</text></g>';
             }
             return s;
         },
@@ -348,8 +353,8 @@
                     where: 'Centered on the left pocket. Only the current rank is worn.', why: 'Shows where the Scout is on the trail to Eagle.' });
             }
             if (aolScout || state.aolEarned) {
-                add({ id: 'aol', view: 'front', x: 253, y: 310, svg: aolScout ? P.aolPin() : P.aol(), name: aolScout ? 'Arrow of Light pin' : 'Arrow of Light badge',
-                    where: 'Centered below the left pocket, touching the bottom edge of the pocket.', why: aolScout ? 'Arrow of Light Scouts wear the metal pin below the pocket until they earn the cloth badge.' : 'Scouts who earned Arrow of Light as Cub Scouts keep wearing it on the tan uniform, even as adults (as a square knot).' });
+                add({ id: 'aol', view: 'front', x: 253, y: 310, svg: P.aol(), name: 'Arrow of Light badge',
+                    where: 'Centered below the left pocket, touching the bottom edge of the pocket.', why: aolScout ? 'The highest Cub Scout award, worn below the left pocket just as on the blue shirt.' : 'Scouts who earned Arrow of Light as Cub Scouts keep wearing it on the tan uniform, even as adults (as a square knot).' });
             }
             if (state.oa && !aolScout) {
                 add({ id: 'oa', view: 'front', x: 147, y: 222, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
@@ -401,8 +406,8 @@
         // Left sleeve (wearer's left)
         add({ id: 'council', view: 'left', x: 200, y: 130, svg: P.council(), name: 'Council shoulder emblem',
             where: 'Left sleeve, position 1, snug against the shoulder seam.', why: 'Shows your local council. Ours is the Cherokee Area Council.' });
-        add({ id: 'numerals', view: 'left', x: 200, y: 150, svg: P.numerals(numberFor()), name: 'Unit numerals',
-            where: 'Left sleeve, position 2, touching the council emblem.', why: 'Your Pack or Troop number: one red patch with a white number for each digit, sewn edge to edge.' });
+        add({ id: 'numerals', view: 'left', x: 200, y: 150, svg: P.numerals(numberFor(), state.uniform === 'scout'), name: 'Unit numerals',
+            where: 'Left sleeve, position 2, touching the council emblem.', why: state.uniform === 'scout' ? 'Troop number: green numbers on tan, one patch per digit, sewn edge to edge.' : 'Pack number: white numbers on red, one patch per digit, sewn edge to edge.' });
         if (state.uniform === 'scout' && state.position !== 'none' && state.rank !== 'aol') {
             var po = find(POSITIONS, state.position);
             add({ id: 'position', view: 'left', x: 200, y: 200, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: po.name + ' badge',
