@@ -160,8 +160,23 @@
                 '<path d="M0 6.2 C1.1 7.6 1.1 9 0 10.6 C-1.1 9 -1.1 7.6 0 6.2 Z" fill="#e3a82a"/></g>';
         },
         crest: function () {
-            return stitched('<circle r="12" fill="FILL" stroke="EDGE" stroke-width="2"/>', '#5a2a86', '#ffffff') +
-                '<circle r="7" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2" filter="url(#ug-soft)"/>';
+            // Round navy badge with a purple edge, a white rope ring tied in a square knot at the bottom, white fleur-de-lis.
+            var W = '#f4f4f6';
+            return '<g filter="url(#ug-soft)">' +
+                '<circle r="13.6" fill="#2b2a72" stroke="#6b2d9c" stroke-width="1.3"/>' +
+                // rope ring, open at the bottom where the knot is
+                '<path d="M-4.9 9.4 A10.6 10.6 0 1 1 4.9 9.4" fill="none" stroke="' + W + '" stroke-width="1.15"/>' +
+                // square knot at the bottom
+                '<path d="M-4.9 9.4 C-2.6 9.3 -0.6 9.3 0.6 9.45 C2.7 9.7 2.7 11.6 0.6 11.75 C-1 11.85 -2.8 12 -4.1 12.7 M4.9 9.4 C2.6 9.3 0.6 9.3 -0.6 9.45 C-2.7 9.7 -2.7 11.6 -0.6 11.75 C1 11.85 2.8 12 4.1 12.7" fill="none" stroke="' + W + '" stroke-width="0.95"/>' +
+                // fleur-de-lis
+                '<path d="M0 -9.2 C2.2 -6.4 2.6 -2.6 1.2 1.2 L0 4 L-1.2 1.2 C-2.6 -2.6 -2.2 -6.4 0 -9.2 Z" fill="' + W + '"/>' +
+                '<path d="M0 -6.6 V0.8" stroke="#2b2a72" stroke-width="0.5"/>' +
+                '<path d="M-1.2 1.6 C-3 -1.4 -6.6 -3.6 -8 -1.4 C-8.8 0 -8.2 1.6 -6.9 1.9 C-7.4 0.6 -6.7 -0.4 -5.6 -0.1 C-4 0.4 -3.1 2.4 -2.4 4.2 Z" fill="' + W + '"/>' +
+                '<path d="M1.2 1.6 C3 -1.4 6.6 -3.6 8 -1.4 C8.8 0 8.2 1.6 6.9 1.9 C7.4 0.6 6.7 -0.4 5.6 -0.1 C4 0.4 3.1 2.4 2.4 4.2 Z" fill="' + W + '"/>' +
+                '<rect x="-3.4" y="1.4" width="6.8" height="1.3" rx="0.6" fill="' + W + '"/>' +
+                '<path d="M-0.9 2.7 L0 6.6 L0.9 2.7 Z M-1.5 2.7 C-1.8 4.2 -3 5.3 -4.2 5.3 C-3.5 4.5 -2.9 3.6 -2.7 2.7 Z M1.5 2.7 C1.8 4.2 3 5.3 4.2 5.3 C3.5 4.5 2.9 3.6 2.7 2.7 Z" fill="' + W + '"/>' +
+                '<circle cx="-6.4" cy="-1.6" r="0.45" fill="#2b2a72"/><circle cx="6.4" cy="-1.6" r="0.45" fill="#2b2a72"/>' +
+                '</g>';
         },
         nameplate: function () {
             return '<g><rect x="-22" y="-6" width="44" height="12" rx="2" fill="#141414"/><rect x="-22" y="-6" width="44" height="3" rx="1" fill="rgba(255,255,255,.15)"/>' +
@@ -257,7 +272,8 @@
         function add(o) { list.push(o); }
 
         // Front of shirt (viewer's right is the wearer's LEFT side)
-        add({ id: 'crest', view: 'front', x: 253, y: state.uniform === 'adult' ? 146 : 158, svg: P.crest(), name: 'World Crest',
+        var kRows = state.uniform === 'adult' ? Math.ceil(KNOTS.filter(function (k) { return state.knots[k.id]; }).length / 3) : 0;
+        add({ id: 'crest', view: 'front', x: 253, y: Math.min(165, 181.3 - (kRows - 1) * 11), svg: P.crest(), name: 'World Crest',
             where: 'Centered over the left pocket, halfway between the shoulder seam and the top of the pocket.',
             why: 'Worn by every registered youth member and adult leader to show membership in world Scouting.' });
         add({ id: 'strip', view: 'front', x: 147, y: 197, svg: P.strip(cub), name: 'Program strip',
