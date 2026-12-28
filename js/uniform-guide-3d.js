@@ -502,16 +502,16 @@ window.__ug3d = 'started';
             where: 'Left sleeve, position 2, touching the council emblem.', why: state.uniform === 'scout' ? 'Troop number: green numbers on tan, one patch per digit, sewn edge to edge.' : 'Pack number: white numbers on red, one patch per digit, sewn edge to edge.' });
         if (state.uniform === 'scout' && state.position !== 'none' && state.rank !== 'aol') {
             var po = find(POSITIONS, state.position);
-            add({ id: 'position', anchor: 'Sleeve_L', dx: 0, dy: -0.02, w: 34, h: 34, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: po.name + ' badge',
-                where: 'Left sleeve, position 3, about 4 inches below the shoulder seam.', why: 'Shows the leadership role the Scout holds right now.' });
+            add({ id: 'position', anchor: 'SleeveTop_L', dx: 0, dy: -0.078, w: 34, h: 34, wrapX: 4.5, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: 'Position patch: ' + po.name,
+                where: 'Left sleeve, position 3, directly below and touching the unit numbers. Youth and adults on the tan shirt wear it in the same spot.', why: 'Shows the leadership role the Scout holds right now.' });
         }
         if (state.uniform === 'adult') {
             var role = find(ROLES, state.role);
-            add({ id: 'office', anchor: 'Sleeve_L', dx: 0, dy: -0.02, w: 34, h: 34, svg: P.office(role), name: role.name + ' badge of office',
-                where: 'Left sleeve, position 3.', why: 'Shows the leader\'s registered position.' });
+            add({ id: 'office', anchor: 'SleeveTop_L', dx: 0, dy: -0.078, w: 34, h: 34, wrapX: 4.5, svg: P.office(role), name: 'Position patch: ' + role.name,
+                where: 'Left sleeve, position 3, directly below and touching the unit numbers. Youth and adults on the tan shirt wear it in the same spot.', why: 'Shows the leader\'s registered position.' });
             if (state.trained) {
-                add({ id: 'trained', anchor: 'Sleeve_L', dx: 0, dy: -0.06, w: 30, h: 12, svg: P.trained(), name: 'Trained emblem',
-                    where: 'Directly below and touching the badge of office.', why: 'Shows the leader finished the training for that position.' });
+                add({ id: 'trained', anchor: 'SleeveTop_L', dx: 0, dy: -0.119, w: 30, h: 12, wrapX: 4.5, svg: P.trained(), name: 'Trained emblem',
+                    where: 'Directly below and touching the position patch.', why: 'Shows the leader finished the training for that position.' });
             }
         }
 
