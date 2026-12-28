@@ -211,27 +211,47 @@
             s += '<path d="' + d + '" fill="#fff"/>';
             return s + '<rect x="' + (x0 - 1) + '" y="' + (y0 - 1) + '" width="' + (W + 2) + '" height="' + (H + 2) + '" rx="1" fill="none" stroke="#e9e4d6" stroke-width="1.5"/></g>';
         },
+        fdl: function (x, y, s) {
+            return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" fill="#e6c41f">' +
+                '<path d="M0 -5 C1.4 -3.4 1.5 -1.2 0.6 0.8 L0 2 L-0.6 0.8 C-1.5 -1.2 -1.4 -3.4 0 -5 Z"/>' +
+                '<path d="M-0.6 0.6 C-1.5 -1 -3.6 -2 -4.2 -0.6 C-4.5 0.3 -4 1 -3.4 1 C-3.6 0.3 -3.2 -0.2 -2.6 0.1 C-1.9 0.5 -1.5 1.3 -1.2 2.2 Z"/>' +
+                '<path d="M0.6 0.6 C1.5 -1 3.6 -2 4.2 -0.6 C4.5 0.3 4 1 3.4 1 C3.6 0.3 3.2 -0.2 2.6 0.1 C1.9 0.5 1.5 1.3 1.2 2.2 Z"/>' +
+                '<rect x="-1.8" y="1" width="3.6" height="0.9" rx="0.4"/><path d="M-0.6 1.9 L0 4 L0.6 1.9 Z"/></g>';
+        },
         council: function () {
-            // Council shoulder emblem: arched top that follows the shoulder seam, merrowed edge
-            var shape = 'M-23 -5 Q-23 -13 -15 -14.5 Q0 -17 15 -14.5 Q23 -13 23 -5 L23 9 Q23 14 18 14 L-18 14 Q-23 14 -23 9 Z';
+            // Cherokee Area Council shoulder patch: red barn under a yellow sun, trees, grass, arched red council name.
+            var shape = 'M-26 -2 Q-25 -7 -18 -8.8 Q0 -13.6 18 -8.8 Q25 -7 26 -2 L22 9 Q21.2 11 18.6 11 L-18.6 11 Q-21.2 11 -22 9 Z';
+            var tree = function (cx, cy, r, f) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + f + '"/>'; };
+            var trees = [[-23, 2.6, 3], [-19.5, 1.2, 3.2], [-15.5, 2.2, 3], [-12, 1.6, 3], [-9.4, 3, 2.4], [12.8, 1.8, 2.6], [16.2, 0.8, 3], [19.8, 1.8, 3], [23.4, 2.8, 2.8]]
+                .map(function (t, i) { return tree(t[0], t[1], t[2], i % 2 ? '#2e8a3c' : '#1f6b2e'); }).join('');
+            var sheep = [[1.2, 7.6], [2.8, 7.9], [4.4, 7.6], [6, 7.9]].map(function (p) { return '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="0.9" ry="0.6" fill="#e9e9e9"/>'; }).join('');
             return '<g filter="url(#ug-soft)">' +
-                '<defs><clipPath id="ug-csp"><path d="' + shape + '"/></clipPath></defs>' +
-                '<path d="' + shape + '" fill="#f3ecda"/>' +
+                '<defs><clipPath id="ug-csp"><path d="' + shape + '"/></clipPath>' +
+                '<path id="ug-csp-arc" d="M-22.4 -1.2 Q0 -13.4 22.4 -1.2"/></defs>' +
                 '<g clip-path="url(#ug-csp)">' +
-                '<rect x="-24" y="-18" width="48" height="18" fill="#7fb3dc"/>' +
-                '<path d="M-24 2 L-14 -7 L-8 -2 L0 -10 L8 -3 L13 -6 L24 2 V6 H-24 Z" fill="#3d6b4f"/>' +
-                '<path d="M-24 5 L-16 -1 L-6 4 L4 -2 L14 3 L24 -1 V8 H-24 Z" fill="#244a35"/>' +
-                '<rect x="-24" y="6" width="48" height="10" fill="#f3ecda"/>' +
+                '<rect x="-27" y="-14" width="54" height="26" fill="#a9cdea"/>' +
+                '<circle cx="0" cy="-9.4" r="4.2" fill="#f2e046"/>' +
+                trees +
+                '<rect x="-27" y="5.6" width="54" height="7" fill="#3cb04c"/>' +
+                '<g transform="translate(0 1.3)">' +
+                '<rect x="-10.5" y="-0.6" width="14.2" height="7.6" fill="#8b1c25"/>' +
+                '<path d="M-11.2 -0.4 L-5.6 -7.4 L6.6 -7.4 L3.6 -0.4 Z" fill="#1e1e22"/>' +
+                '<path d="M3.6 -0.4 L6.6 -7.4 L11.6 -0.4 V7 H3.6 Z" fill="#9b222c"/>' +
+                '<rect x="6.2" y="2.2" width="3.2" height="4.8" fill="#4a4a4e"/>' +
+                '<text x="-1.6" y="-4.2" text-anchor="middle" font-size="2.5" font-weight="700" font-style="italic" fill="#fff" font-family="Arial,sans-serif">SEE</text>' +
+                '<text x="-2.6" y="-1.3" text-anchor="middle" font-size="2" font-weight="700" font-style="italic" fill="#fff" font-family="Arial,sans-serif">ROCK CITY</text>' +
+                sheep + '</g>' + P.fdl(-15, 1.4, 0.6) + P.fdl(16.6, 1.2, 0.6) +
                 '</g>' +
-                '<text y="12.2" text-anchor="middle" font-size="5.2" font-weight="700" fill="#b3202a" font-family="Arial,sans-serif" letter-spacing=".3">COUNCIL</text>' +
-                '<path d="' + shape + '" fill="none" stroke="#b3202a" stroke-width="2.4"/>' +
-                '<path d="' + shape + '" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".6" stroke-dasharray="1 1"/></g>';
+                '<text font-size="3" font-weight="700" fill="#d3222b" font-family="Arial,sans-serif" letter-spacing=".15"><textPath href="#ug-csp-arc" startOffset="50%" text-anchor="middle">CHEROKEE AREA COUNCIL</textPath></text>' +
+                '<path d="' + shape + '" fill="none" stroke="#7a1820" stroke-width="1.8"/>' +
+                '<path d="' + shape + '" fill="none" stroke="rgba(255,255,255,.25)" stroke-width=".5" stroke-dasharray="0.9 0.9"/></g>';
         },
         numerals: function (num, cub) {
-            var w = 11, s = '', x0 = -(num.length * w) / 2 + w / 2;
+            // One small patch per digit: red numbers, on tan for the tan shirt and on blue for the blue Cub shirt.
+            var w = 10, s = '', x0 = -(num.length * w) / 2 + w / 2, bg = cub ? '#24447f' : '#d4c093';
             for (var i = 0; i < num.length; i++) {
-                s += '<g transform="translate(' + (x0 + i * w) + ' 0)"><rect x="-5" y="-7" width="10" height="14" rx="1.5" fill="' + (cub ? '#e8c34a' : '#b3202a') + '"/>' +
-                    '<text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="' + (cub ? '#16305c' : '#fff') + '" font-family="Arial,sans-serif">' + num[i] + '</text></g>';
+                s += '<g transform="translate(' + (x0 + i * w) + ' 0)"><rect x="-4.6" y="-6.6" width="9.2" height="13.2" rx="1.2" fill="' + bg + '" stroke="#b3202a" stroke-width=".7"/>' +
+                    '<text y="3.9" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c8202a"' + (cub ? ' stroke="#f1e6c8" stroke-width=".35" paint-order="stroke"' : '') + ' font-family="Arial,sans-serif">' + num[i] + '</text></g>';
             }
             return s;
         },
@@ -378,10 +398,10 @@
         }
 
         // Left sleeve (wearer's left)
-        add({ id: 'council', view: 'left', x: 200, y: 136, svg: P.council(), name: 'Council shoulder emblem',
-            where: 'Left sleeve, position 1, snug against the shoulder seam.', why: 'Shows your local council. Ours is the Great Smoky Mountain Council.' });
-        add({ id: 'numerals', view: 'left', x: 200, y: 163, svg: P.numerals(numberFor(), cub), name: 'Unit numerals',
-            where: 'Left sleeve, position 2, touching the council emblem.', why: 'Your Pack or Troop number.' });
+        add({ id: 'council', view: 'left', x: 200, y: 130, svg: P.council(), name: 'Council shoulder emblem',
+            where: 'Left sleeve, position 1, snug against the shoulder seam.', why: 'Shows your local council. Ours is the Cherokee Area Council.' });
+        add({ id: 'numerals', view: 'left', x: 200, y: 149, svg: P.numerals(numberFor(), cub), name: 'Unit numerals',
+            where: 'Left sleeve, position 2, touching the council emblem.', why: 'Your Pack or Troop number, one red numeral patch per digit.' });
         if (state.uniform === 'scout' && state.position !== 'none' && state.rank !== 'aol') {
             var po = find(POSITIONS, state.position);
             add({ id: 'position', view: 'left', x: 200, y: 200, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: po.name + ' badge',
