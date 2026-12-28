@@ -163,7 +163,15 @@ window.__ug3d = 'started';
             return '<g filter="url(#ug-soft)"><circle r="6" fill="#e0c25a" stroke="#8a6a12" stroke-width="1.2"/><path d="M-4 0 H3 M1 -2 L4 0 L1 2" stroke="#6d530d" stroke-width="1.2" fill="none"/></g>';
         },
         webelos: function () {
-            return P.oval('#1f5c3a', '#e2b43a', 23, 15) + '<g filter="url(#ug-soft)"><rect x="-12" y="-2" width="24" height="4" fill="#e2b43a"/><rect x="-12" y="3" width="24" height="3" fill="#b3202a"/></g>';
+            // Upright tan oval with a darker edge, gold diamond outline, blue fleur-de-lis with a gold center petal.
+            return '<g transform="scale(0.85)" filter="url(#ug-soft)">' +
+                '<ellipse rx="16" ry="20" fill="#cbb68c" stroke="#9a7b50" stroke-width="2.6"/>' +
+                '<path d="M0 -14.5 L13 0 L0 14.5 L-13 0 Z" fill="none" stroke="#e3a82a" stroke-width="1.5"/>' +
+                '<path d="M-0.8 2 C-3 -3 -9.5 -4.5 -11 0 C-11.6 2.3 -10 4.6 -8.4 3.8 C-8.9 2.2 -8 1.2 -6.6 1.6 C-4.8 2.2 -3.4 4 -2.6 6.4 Z" fill="#6f9bd1"/>' +
+                '<path d="M0.8 2 C3 -3 9.5 -4.5 11 0 C11.6 2.3 10 4.6 8.4 3.8 C8.9 2.2 8 1.2 6.6 1.6 C4.8 2.2 3.4 4 2.6 6.4 Z" fill="#6f9bd1"/>' +
+                '<path d="M0 -5 C2.2 -2 3.2 2 2.7 5 C2.3 7.5 1.2 9.5 0 11.5 C-1.2 9.5 -2.3 7.5 -2.7 5 C-3.2 2 -2.2 -2 0 -5 Z" fill="#5f8dc8"/>' +
+                '<path d="M0 -12.5 C2.6 -8.5 3.1 -4.2 1.7 -1.2 L0 2.2 L-1.7 -1.2 C-3.1 -4.2 -2.6 -8.5 0 -12.5 Z" fill="#e3a82a"/>' +
+                '<path d="M0 6.2 C1.1 7.6 1.1 9 0 10.6 C-1.1 9 -1.1 7.6 0 6.2 Z" fill="#e3a82a"/></g>';
         },
         crest: function () {
             return stitched('<circle r="12" fill="FILL" stroke="EDGE" stroke-width="2"/>', '#5a2a86', '#ffffff') +
@@ -351,7 +359,7 @@ window.__ug3d = 'started';
 
         if (cub) {
             if (state.webelos) {
-                add({ id: 'webelos', anchor: 'Pocket_L', dx: 0, dy: 0, w: 50, h: 34, svg: P.webelos(), name: 'Webelos badge',
+                add({ id: 'webelos', anchor: 'Pocket_L', dx: 0, dy: 0, w: 34, h: 40, svg: P.webelos(), name: 'Webelos badge',
                     where: 'Centered on the left pocket.', why: 'Rank badge for 4th graders. It is designed for the tan shirt but can be worn on the blue one.' });
             } else {
                 // Fixed diamond on the left pocket: Lion at the top, Tiger left, Wolf right, Bear at the bottom.
