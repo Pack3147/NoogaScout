@@ -213,8 +213,10 @@ window.__ug3d = 'started';
                 '<text y="3" text-anchor="middle" font-size="7" fill="#fff" font-family="Arial,sans-serif" letter-spacing=".4">YOUR NAME</text></g>';
         },
         strip: function (cub) {
-            return stitched('<rect x="-28" y="-5.5" width="56" height="11" rx="2" fill="FILL" stroke="EDGE" stroke-width="1.5"/>', cub ? '#24447f' : '#d6c398', cub ? '#e8c34a' : '#b3202a') +
-                '<text y="3" text-anchor="middle" font-size="6.6" font-weight="700" fill="' + (cub ? '#e8c34a' : '#b3202a') + '" font-family="Arial,sans-serif" letter-spacing=".6">' + (cub ? 'CUB SCOUTS' : 'SCOUTING AMERICA') + '</text>';
+            // The words are squeezed to fit inside the border whatever font the browser has.
+            var word = cub ? 'CUB SCOUTS' : 'SCOUTING AMERICA', fit = cub ? 44 : 56;
+            return stitched('<rect x="-32" y="-5.5" width="64" height="11" rx="2" fill="FILL" stroke="EDGE" stroke-width="1.5"/>', cub ? '#24447f' : '#d6c398', cub ? '#e8c34a' : '#b3202a') +
+                '<text y="2.6" text-anchor="middle" font-size="' + (cub ? 6.4 : 5.6) + '" font-weight="700" fill="' + (cub ? '#e8c34a' : '#b3202a') + '" font-family="Arial,sans-serif" textLength="' + fit + '" lengthAdjust="spacingAndGlyphs">' + word + '</text>';
         },
         flag: function () {
             // U.S. flag, 10:19 proportions: 13 stripes, canton over the top 7 stripes, 50 stars (rows of 6 and 5).
@@ -406,7 +408,7 @@ window.__ug3d = 'started';
         add({ id: 'crest', anchor: 'Chest_L', dx: 0, dy: Math.max(-0.01, -0.028 + (kRows - 1) * 0.021), w: 30, h: 30, svg: P.crest(), name: 'World Crest',
             where: 'Centered over the left pocket, halfway between the shoulder seam and the top of the pocket.',
             why: 'Worn by every registered youth member and adult leader to show membership in world Scouting.' });
-        add({ id: 'strip', anchor: 'AbovePocket_R', dx: 0, dy: -0.006, w: 60, h: 14, svg: P.strip(cub), name: 'Program strip',
+        add({ id: 'strip', anchor: 'AbovePocket_R', dx: 0, dy: -0.006, w: 68, h: 14, svg: P.strip(cub), name: 'Program strip',
             where: 'Directly above the right pocket. Most shirts come with it sewn on.',
             why: 'Identifies the program. The name plate and any interpreter strip or jamboree patch sit above it.' });
         if (state.uniform === 'adult') add({ id: 'name', anchor: 'AbovePocket_R', dx: 0, dy: 0.026, w: 48, h: 16, svg: P.nameplate(), name: 'Name plate',

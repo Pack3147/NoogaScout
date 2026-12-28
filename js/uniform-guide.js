@@ -186,8 +186,10 @@
                 '<text y="3" text-anchor="middle" font-size="7" fill="#fff" font-family="Arial,sans-serif" letter-spacing=".4">YOUR NAME</text></g>';
         },
         strip: function (cub) {
-            return stitched('<rect x="-28" y="-5.5" width="56" height="11" rx="2" fill="FILL" stroke="EDGE" stroke-width="1.5"/>', cub ? '#24447f' : '#d6c398', cub ? '#e8c34a' : '#b3202a') +
-                '<text y="3" text-anchor="middle" font-size="6.6" font-weight="700" fill="' + (cub ? '#e8c34a' : '#b3202a') + '" font-family="Arial,sans-serif" letter-spacing=".6">' + (cub ? 'CUB SCOUTS' : 'SCOUTING AMERICA') + '</text>';
+            // The words are squeezed to fit inside the border whatever font the browser has.
+            var word = cub ? 'CUB SCOUTS' : 'SCOUTING AMERICA', fit = cub ? 44 : 56;
+            return stitched('<rect x="-32" y="-5.5" width="64" height="11" rx="2" fill="FILL" stroke="EDGE" stroke-width="1.5"/>', cub ? '#24447f' : '#d6c398', cub ? '#e8c34a' : '#b3202a') +
+                '<text y="2.6" text-anchor="middle" font-size="' + (cub ? 6.4 : 5.6) + '" font-weight="700" fill="' + (cub ? '#e8c34a' : '#b3202a') + '" font-family="Arial,sans-serif" textLength="' + fit + '" lengthAdjust="spacingAndGlyphs">' + word + '</text>';
         },
         flag: function () {
             // U.S. flag, 10:19 proportions: 13 stripes, canton over the top 7 stripes, 50 stars (rows of 6 and 5).
