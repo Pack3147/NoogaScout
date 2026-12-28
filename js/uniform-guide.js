@@ -129,8 +129,21 @@
                 '<g filter="url(#ug-soft)"><rect x="-13" y="-3" width="26" height="4" fill="#ffffff"/><rect x="-13" y="2" width="26" height="4" fill="#1f3f8f"/></g>';
         },
         aol: function () {
-            return stitched('<rect x="-22" y="-12" width="44" height="24" rx="4" fill="FILL" stroke="EDGE" stroke-width="3"/>', '#d9c79c', '#2a5db0') +
-                '<path d="M-14 0 H12 M8 -4 L13 0 L8 4" fill="none" stroke="#c99a1e" stroke-width="2.2" filter="url(#ug-soft)"/>';
+            // Tan strip with a blue border, gold rising sun with rays, gold arrow pointing right.
+            var cx = 0, cy = 3.5, top = -5.6;
+            var rays = [162, 138, 114, 90, 66, 42, 18].map(function (a) {
+                var r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), t = Math.min(13, (cy - top) / s);
+                return 'M' + (cx + 5.8 * c).toFixed(2) + ' ' + (cy - 5.8 * s).toFixed(2) + ' L' + (cx + t * c).toFixed(2) + ' ' + (cy - t * s).toFixed(2);
+            }).join(' ');
+            var fl = [-14.6, -12.3, -10].map(function (x) { return 'M' + x + ' 3.5 L' + (x - 2.2) + ' 1.5 M' + x + ' 3.5 L' + (x - 2.2) + ' 5.5'; }).join(' ');
+            return '<g transform="scale(1.05)" filter="url(#ug-soft)">' +
+                '<rect x="-22" y="-8.7" width="44" height="17.4" rx="1.2" fill="#cdb27a"/>' +
+                '<rect x="-20.6" y="-7.3" width="41.2" height="14.6" rx="1" fill="#c4a674" stroke="#2f5fc4" stroke-width="2.2"/>' +
+                '<path d="M-4.8 3.5 A4.8 4.8 0 0 1 4.8 3.5" fill="none" stroke="#f2b42a" stroke-width="1.1"/>' +
+                '<path d="' + rays + '" stroke="#f2b42a" stroke-width="1.3"/>' +
+                '<path d="M-16.5 3.5 H14" stroke="#f2b42a" stroke-width="1.1"/>' +
+                '<path d="' + fl + '" stroke="#f2b42a" stroke-width="1" fill="none"/>' +
+                '<path d="M13.4 1.1 L18.4 3.5 L13.4 5.9 L14.6 3.5 Z" fill="#f2b42a"/></g>';
         },
         aolPin: function () {
             return '<g filter="url(#ug-soft)"><circle r="6" fill="#e0c25a" stroke="#8a6a12" stroke-width="1.2"/><path d="M-4 0 H3 M1 -2 L4 0 L1 2" stroke="#6d530d" stroke-width="1.2" fill="none"/></g>';
@@ -271,12 +284,12 @@
                 });
             }
             if (state.cubAol) {
-                add({ id: 'aol-cloth', view: 'front', x: 253, y: 322, svg: P.aol(), name: 'Arrow of Light badge',
-                    where: 'Centered below the left pocket.', why: 'The highest Cub Scout award. Scouts keep wearing it on the tan uniform as they move into a troop.' });
+                add({ id: 'aol-cloth', view: 'front', x: 253, y: 310, svg: P.aol(), name: 'Arrow of Light badge',
+                    where: 'Centered below the left pocket, touching the bottom edge of the pocket.', why: 'The highest Cub Scout award. Scouts keep wearing it on the tan uniform as they move into a troop.' });
             }
             if (state.cubMedal) {
-                add({ id: 'medal', view: 'front', x: 253, y: 198, svg: P.knot({ a: '#5b2a86', b: '#d9dde3' }), name: 'Religious emblem square knot',
-                    where: 'Centered above the left pocket. Other square knots go beside it in rows of three.', why: RELIGIOUS_WHY });
+                add({ id: 'medal', view: 'front', x: 253, y: 203, svg: P.knot({ a: '#5b2a86', b: '#d9dde3' }), name: 'Religious emblem square knot',
+                    where: 'Centered above the left pocket, resting right on top of the pocket flap. Other square knots go beside it in rows of three.', why: RELIGIOUS_WHY });
             }
             if (state.denner) {
                 add({ id: 'denner', view: 'front', x: 270, y: 108, svg: '<path d="M-22 -24 C-8 -2 6 10 12 28 M-18 -26 C-4 -4 10 8 16 26" stroke="#e8c34a" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#ug-soft)"/>', name: 'Denner cord',
@@ -298,16 +311,16 @@
                     where: 'Centered on the left pocket. Only the current rank is worn.', why: 'Shows where the Scout is on the trail to Eagle.' });
             }
             if (aolScout || state.aolEarned) {
-                add({ id: 'aol', view: 'front', x: 253, y: 322, svg: aolScout ? P.aolPin() : P.aol(), name: aolScout ? 'Arrow of Light pin' : 'Arrow of Light badge',
-                    where: 'Centered below the left pocket.', why: aolScout ? 'Arrow of Light Scouts wear the metal pin below the pocket until they earn the cloth badge.' : 'Scouts who earned Arrow of Light as Cub Scouts keep wearing it on the tan uniform, even as adults (as a square knot).' });
+                add({ id: 'aol', view: 'front', x: 253, y: 310, svg: aolScout ? P.aolPin() : P.aol(), name: aolScout ? 'Arrow of Light pin' : 'Arrow of Light badge',
+                    where: 'Centered below the left pocket, touching the bottom edge of the pocket.', why: aolScout ? 'Arrow of Light Scouts wear the metal pin below the pocket until they earn the cloth badge.' : 'Scouts who earned Arrow of Light as Cub Scouts keep wearing it on the tan uniform, even as adults (as a square knot).' });
             }
             if (state.oa && !aolScout) {
                 add({ id: 'oa', view: 'front', x: 147, y: 222, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
                     where: 'On the right pocket flap. It may not extend beyond the flap.', why: 'Shows membership in the Order of the Arrow, Scouting\'s honor society.' });
             }
             if (state.medal) {
-                add({ id: 'medal', view: 'front', x: 253, y: 198, svg: P.knot({ a: '#5b2a86', b: '#d9dde3' }), name: 'Religious emblem square knot',
-                    where: 'Centered above the left pocket. Other square knots go beside it in rows of three.', why: RELIGIOUS_WHY });
+                add({ id: 'medal', view: 'front', x: 253, y: 203, svg: P.knot({ a: '#5b2a86', b: '#d9dde3' }), name: 'Religious emblem square knot',
+                    where: 'Centered above the left pocket, resting right on top of the pocket flap. Other square knots go beside it in rows of three.', why: RELIGIOUS_WHY });
             }
             if (state.sash !== 'none' && !aolScout) {
                 add({ id: 'sash', view: 'front', x: 182, y: 262, z: 5, svg: sashFront(state.sash), name: state.sash === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash',
@@ -324,8 +337,8 @@
             var chosen = KNOTS.filter(function (k) { return state.knots[k.id]; });
             chosen.forEach(function (k, i) {
                 var row = Math.floor(i / 3), col = i % 3, inRow = Math.min(3, chosen.length - row * 3);
-                add({ id: 'knot-' + k.id, view: 'front', x: 253 + (col - (inRow - 1) / 2) * 24, y: 196 - row * 11, svg: P.knot(k), name: k.name + ' square knot',
-                    where: 'Centered above the left pocket in rows of three.', why: 'Adults wear square knots in place of the youth awards they earned or the adult recognitions they received.' });
+                add({ id: 'knot-' + k.id, view: 'front', x: 253 + (col - (inRow - 1) / 2) * 24, y: 203 - row * 11, svg: P.knot(k), name: k.name + ' square knot',
+                    where: 'Centered above the left pocket in rows of three, the first row resting right on top of the pocket flap.', why: 'Adults wear square knots in place of the youth awards they earned or the adult recognitions they received.' });
             });
             if (state.adultOa) {
                 add({ id: 'oa', view: 'front', x: 147, y: 222, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
