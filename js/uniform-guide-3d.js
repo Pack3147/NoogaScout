@@ -117,10 +117,9 @@ window.__ug3d = 'started';
     function rankById(id) { for (var i = 0; i < SCOUT_RANKS.length; i++) { if (SCOUT_RANKS[i].id === id) { return SCOUT_RANKS[i]; } } return null; }
     function find(list, id) { for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } } return list[0]; }
     function isTan() { return state.uniform !== 'cub'; }
-    function numberFor() {
-        if (state.uniform === 'scout') { return '147'; }   // Scout tan shows the troop number
-        return (state.uniform === 'cub' || (state.uniform === 'scout' && state.rank === 'aol')) ? (UNIT === 'pack' ? UNIT_NUMBER : '3147') : UNIT_NUMBER;
-    }
+    // The unit number follows the page: 3147 on the Pack pages, 147 on Troop 147's, 1147 on Troop 1147's, for every uniform.
+    function numberFor() { return UNIT_NUMBER; }
+    function troopNumbers() { return UNIT !== 'pack'; }   // troops: green on tan; the pack: white on red
     function loopColor() {
         if (state.uniform === 'adult') { return find(ROLES, state.role).loop; }
         if (state.uniform === 'scout') { return state.rank === 'aol' ? 'blue' : 'green'; }
@@ -498,8 +497,8 @@ window.__ug3d = 'started';
         add({ id: 'council', anchor: 'SleeveTop_L', dx: 0, dy: 0.007, w: 54, h: 25, wrapX: 4.5, svg: P.council(), name: 'Council shoulder emblem',
             where: 'Left sleeve, position 1, snug against the shoulder seam.', why: 'Shows your local council. Ours is the Cherokee Area Council.' });
         var num = numberFor();
-        add({ id: 'numerals', anchor: 'SleeveTop_L', dx: 0, dy: -0.031, w: num.length * 10 + 1, h: 17, wrapX: 4.5, svg: P.numerals(num, state.uniform === 'scout'), name: 'Unit numerals',
-            where: 'Left sleeve, position 2, touching the council emblem.', why: state.uniform === 'scout' ? 'Troop number: green numbers on tan, one patch per digit, sewn edge to edge.' : 'Pack number: white numbers on red, one patch per digit, sewn edge to edge.' });
+        add({ id: 'numerals', anchor: 'SleeveTop_L', dx: 0, dy: -0.031, w: num.length * 10 + 1, h: 17, wrapX: 4.5, svg: P.numerals(num, troopNumbers()), name: 'Unit numerals',
+            where: 'Left sleeve, position 2, touching the council emblem.', why: troopNumbers() ? 'Troop number: green numbers on tan, one patch per digit, sewn edge to edge.' : 'Pack number: white numbers on red, one patch per digit, sewn edge to edge.' });
         if (state.uniform === 'scout' && state.position !== 'none' && state.rank !== 'aol') {
             var po = find(POSITIONS, state.position);
             add({ id: 'position', anchor: 'SleeveTop_L', dx: 0, dy: -0.078, w: 34, h: 34, wrapX: 4.5, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: 'Position patch: ' + po.name,
