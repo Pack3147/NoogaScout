@@ -128,7 +128,7 @@ window.__ug3d = 'started';
         rank: UNIT === 'pack' ? 'aol' : 'first', aolEarned: true, patrol: true, position: 'none',
         oa: false, sash: 'none', medal: false, kerchief: true,
         role: UNIT === 'pack' ? 'cubmaster' : 'scoutmaster', trained: true,
-        knots: { eagle: true }, woodbadge: false, adultOa: false, tempPatch: false
+        knots: { eagle: true }, woodbadge: false, adultOa: false, tempPatch: false, adultSash: 'none'
     };
     var selected = null, lastIds = {};
 
@@ -138,6 +138,12 @@ window.__ug3d = 'started';
     function find(list, id) { for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } } return list[0]; }
     function isTan() { return state.uniform !== 'cub'; }
     // The unit number follows the page: 3147 on the Pack pages, 147 on Troop 147's, 1147 on Troop 1147's, for every uniform.
+    // The sash being worn: Scouts may wear either sash; adults only the Order of the Arrow sash.
+    function sashKind() {
+        if (state.uniform === 'scout' && state.rank !== 'aol') { return state.sash; }
+        if (state.uniform === 'adult') { return state.adultSash === 'oa' ? 'oa' : 'none'; }
+        return 'none';
+    }
     function numberFor() { return UNIT_NUMBER; }
     function troopNumbers() { return UNIT !== 'pack'; }   // troops: green on tan; the pack: white on red
     function loopColor() {
@@ -422,7 +428,8 @@ window.__ug3d = 'started';
         if (u === 'adult') {
             h += '<fieldset><legend>Position</legend><label class="ug-field">Position patch ' + select2('ug-role', ROLES, state.role) + '</label>' +
                 '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) + check('ug-temp', 'Temporary patch (camp or event)', state.tempPatch) +
-                '</div></fieldset>' +
+                '</div>' +
+                '<label class="ug-field">Sash ' + select2('ug-adultsash', [{ id: 'none', name: 'None' }, { id: 'oa', name: 'Order of the Arrow sash' }], state.adultSash) + '</label></fieldset>' +
                 '<fieldset><legend>Square knots</legend><div class="ug-grid">' +
                 KNOTS.map(function (k) { return check('ug-knot-' + k.id, k.name, state.knots[k.id]); }).join('') + '</div></fieldset>';
         }
@@ -441,6 +448,7 @@ window.__ug3d = 'started';
         if (id === 'ug-den') { state.den = t.value; }
         if (id === 'ug-position') { state.position = t.value; }
         if (id === 'ug-sash') { state.sash = t.value; }
+        if (id === 'ug-adultsash') { state.adultSash = t.value; }
         if (id === 'ug-role') { state.role = t.value; }
         render();
     });
@@ -510,11 +518,6 @@ window.__ug3d = 'started';
                 add({ id: 'medal', anchor: 'AbovePocket_L', dx: 0, dy: -0.0065, w: 26, h: 12, svg: P.knot({ a: '#5b2a86', b: '#d9dde3' }), name: 'Religious emblem square knot',
                     where: 'Centered above the left pocket, resting right on top of the pocket flap. Other square knots go beside it in rows of three.', why: RELIGIOUS_WHY });
             }
-            if (state.sash !== 'none' && !aolScout) {
-                add({ id: 'sash', sash: state.sash, name: state.sash === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash',
-                    where: 'Over the right shoulder, ' + (state.sash === 'merit' ? 'under or over the shoulder strap, ' : 'under the shoulder strap, ') + 'diagonally across the chest to the left hip.',
-                    why: 'Only one sash at a time, and never worn on the belt. It is for formal occasions.' });
-            }
         }
 
         if (state.uniform === 'adult') {
@@ -573,6 +576,13 @@ window.__ug3d = 'started';
             var patrolImg = UNIT === 'troop1147' ? 'patrol-poison-dart-frog' : UNIT === 'troop147' ? 'patrol-waffle' : null;
             add({ id: 'patrol', anchor: 'SleeveTop_R', dx: 0, dy: -0.06, w: 32, h: 32, wrapX: 4.5, svg: patrolImg ? P.photo(patrolImg, 16) : P.patrol(state.rank === 'aol'), img: patrolImg || undefined, name: patrolImg ? (UNIT === 'troop1147' ? 'Patrol emblem: Poison Dart Frog' : 'Patrol emblem: Waffle') : state.rank === 'aol' ? 'Arrow of Light patrol emblem' : 'Patrol emblem',
                 where: 'Right sleeve, centered just below the U.S. flag.', why: 'Each patrol picks its own emblem and name.' });
+        }
+        var kindS = sashKind();
+        if (kindS !== 'none') {
+            // Added last so it is laid over every patch it crosses
+            add({ id: 'sash', sash: kindS, name: kindS === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash',
+                where: 'Over the right shoulder, ' + (kindS === 'merit' ? 'under or over the shoulder strap, ' : 'under the shoulder strap, ') + 'diagonally across the chest to the left hip.',
+                why: kindS === 'merit' ? 'Only one sash at a time, and never worn on the belt. It is for formal occasions.' : 'Order of the Arrow members, youth and adults, may wear it. Only one sash at a time, never on the belt. It is for formal occasions.' });
         }
         return list;
     }
@@ -745,7 +755,7 @@ window.__ug3d = 'started';
     function buildSash(kind) {
         // The sash is built as rows across its width, each edge found on the cloth itself and lifted off it,
         // so the shirt never shows through: front (right shoulder to left hip), over the shoulder, then the back.
-        var g = new THREE.Group(), LIFT = 0.012;
+        var g = new THREE.Group(), LIFT = 0.013;
         var width = kind === 'merit' ? 0.12 : 0.09, hw = width / 2;
         var dirXY = new THREE.Vector2(0.37, -0.64).normalize(), across = new THREE.Vector2(-dirXY.y, dirXY.x);
         function hitAt(o, dir) {
@@ -756,40 +766,54 @@ window.__ug3d = 'started';
             if (n.dot(dir) > 0) { n.negate(); }
             return h[0].point.clone().addScaledVector(n, LIFT);
         }
+        // Each row is K+1 points across the sash, every one found on the cloth and lifted off it, so a flat strip
+        // between two edge points can't sink into the curve of the chest, belly or shoulder.
+        var K = 8;
+        function rowAt(cx, cy, cz, mode) {
+            var pts2 = [], dir = mode === 'down' ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(0, 0, -Math.sign(cz));
+            for (var j = 0; j <= K; j++) {
+                var off = (j / K - 0.5) * width;
+                var o = mode === 'down' ? new THREE.Vector3(cx + across.x * off, 1, cz) : new THREE.Vector3(cx + across.x * off, cy + across.y * off, cz);
+                var hpt = hitAt(o, dir);
+                if (!hpt) { return null; }
+                pts2.push(hpt);
+            }
+            return { c: pts2[K / 2], p: pts2 };
+        }
         function sideRows(zFrom, N) {
-            var rows = [], dir = new THREE.Vector3(0, 0, -Math.sign(zFrom));
+            var rows = [];
             for (var i = 0; i <= N; i++) {
-                var t = i / N, x = -0.17 + 0.37 * t, y = 0.29 - 0.64 * t;
-                var c = hitAt(new THREE.Vector3(x, y, zFrom), dir);
-                var ea = hitAt(new THREE.Vector3(x - across.x * hw, y - across.y * hw, zFrom), dir);
-                var eb = hitAt(new THREE.Vector3(x + across.x * hw, y + across.y * hw, zFrom), dir);
-                if (c && ea && eb) { rows.push({ c: c, a: ea, b: eb }); }
+                var t = i / N;
+                if (0.29 - 0.64 * t < -0.335) { break; }   // stop just above the hem, where the cloth flares
+                var r = rowAt(-0.17 + 0.37 * t, 0.29 - 0.64 * t, zFrom, 'side');
+                if (r) { rows.push(r); }
             }
             return rows;
         }
-        var front = sideRows(1, 48), back = sideRows(-1, 48);
+        var front = sideRows(1, 60), back = sideRows(-1, 60);
         var pts = front.map(function (r) { return { p: r.c }; });
         var rows = front.slice().reverse();
         if (front.length && back.length) {
             // Over the shoulder: look down from above between the top front row and the top back row
-            var f0 = front[0].c, b0 = back[0].c, M = 10, down = new THREE.Vector3(0, -1, 0);
+            var f0 = front[0].c, b0 = back[0].c, M = 12;
             for (var m = 1; m < M; m++) {
-                var t2 = m / M, cx = f0.x + (b0.x - f0.x) * t2, cz = f0.z + (b0.z - f0.z) * t2;
-                var cc = hitAt(new THREE.Vector3(cx, 1, cz), down);
-                var ca = hitAt(new THREE.Vector3(cx - across.x * hw, 1, cz), down);
-                var cb = hitAt(new THREE.Vector3(cx + across.x * hw, 1, cz), down);
-                if (cc && ca && cb) { rows.push({ c: cc, a: ca, b: cb }); }
+                var t2 = m / M, rr = rowAt(f0.x + (b0.x - f0.x) * t2, 0, f0.z + (b0.z - f0.z) * t2, 'down');
+                if (rr) { rows.push(rr); }
             }
         }
         rows = rows.concat(back);
-        var pos = [], idx = [], uv = [], cum = [0];
+        var pos = [], idx = [], uv = [], cum = [0], C = K + 1;
         for (var s2 = 1; s2 < rows.length; s2++) { cum.push(cum[s2 - 1] + rows[s2].c.distanceTo(rows[s2 - 1].c)); }
         var L = cum[cum.length - 1] || 1, frontLen = cum[Math.max(0, front.length - 1)] || L / 2;
         for (var s = 0; s < rows.length; s++) {
-            var r = rows[s];
-            pos.push(r.a.x, r.a.y, r.a.z, r.b.x, r.b.y, r.b.z);
-            uv.push(cum[s] / L, 0, cum[s] / L, 1);
-            if (s > 0) { var o = (s - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+            for (var j2 = 0; j2 < C; j2++) {
+                var q = rows[s].p[j2];
+                pos.push(q.x, q.y, q.z); uv.push(cum[s] / L, j2 / K);
+                if (s > 0 && j2 < K) {
+                    var a0 = (s - 1) * C + j2, b1 = s * C + j2;
+                    idx.push(a0, a0 + 1, b1, a0 + 1, b1 + 1, b1);
+                }
+            }
         }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

@@ -101,7 +101,7 @@
         rank: UNIT === 'pack' ? 'aol' : 'first', aolEarned: true, patrol: true, position: 'none',
         oa: false, sash: 'none', medal: false, kerchief: true,
         role: UNIT === 'pack' ? 'cubmaster' : 'scoutmaster', trained: true,
-        knots: { eagle: true }, woodbadge: false, adultOa: false, tempPatch: false
+        knots: { eagle: true }, woodbadge: false, adultOa: false, tempPatch: false, adultSash: 'none'
     };
     var selected = null, lastIds = {};
 
@@ -111,6 +111,12 @@
     function find(list, id) { for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } } return list[0]; }
     function isTan() { return state.uniform !== 'cub'; }
     // The unit number follows the page: 3147 on the Pack pages, 147 on Troop 147's, 1147 on Troop 1147's, for every uniform.
+    // The sash being worn: Scouts may wear either sash; adults only the Order of the Arrow sash.
+    function sashKind() {
+        if (state.uniform === 'scout' && state.rank !== 'aol') { return state.sash; }
+        if (state.uniform === 'adult') { return state.adultSash === 'oa' ? 'oa' : 'none'; }
+        return 'none';
+    }
     function numberFor() { return UNIT_NUMBER; }
     function troopNumbers() { return UNIT !== 'pack'; }   // troops: green on tan; the pack: white on red
     function loopColor() {
@@ -397,11 +403,6 @@
                 add({ id: 'medal', view: 'front', x: 253, y: 203, svg: P.knot({ a: '#5b2a86', b: '#d9dde3' }), name: 'Religious emblem square knot',
                     where: 'Centered above the left pocket, resting right on top of the pocket flap. Other square knots go beside it in rows of three.', why: RELIGIOUS_WHY });
             }
-            if (state.sash !== 'none' && !aolScout) {
-                add({ id: 'sash', view: 'front', x: 182, y: 262, z: 5, svg: sashFront(state.sash), name: state.sash === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash',
-                    where: 'Over the right shoulder, ' + (state.sash === 'merit' ? 'under or over the shoulder strap, ' : 'under the shoulder strap, ') + 'diagonally across the chest to the left hip.',
-                    why: 'Only one sash at a time, and never worn on the belt. It is for formal occasions.' });
-            }
             if (state.kerchief) {
                 add({ id: 'kerchief', view: 'front', x: 200, y: 112, z: -1, svg: kerchiefFront(aolScout ? UNIT_COLOR.pack : UNIT_COLOR[UNIT] || UNIT_COLOR.troop147), name: 'Neckerchief and slide',
                     where: 'Rolled, worn around the collar and held with a slide.', why: 'Each troop picks its own neckerchief. The color here is a stand-in.' });
@@ -467,9 +468,15 @@
                 where: 'Right sleeve, centered just below the U.S. flag.', why: 'Each patrol picks its own emblem and name.' });
         }
 
+        var kindS = sashKind();
+        if (kindS !== 'none') {
+            add({ id: 'sash', view: 'front', x: 182, y: 262, z: 5, svg: sashFront(kindS), name: kindS === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash',
+                where: 'Over the right shoulder, ' + (kindS === 'merit' ? 'under or over the shoulder strap, ' : 'under the shoulder strap, ') + 'diagonally across the chest to the left hip.',
+                why: kindS === 'merit' ? 'Only one sash at a time, and never worn on the belt. It is for formal occasions.' : 'Order of the Arrow members, youth and adults, may wear it. Only one sash at a time, never on the belt. It is for formal occasions.' });
+        }
         // Back
-        if (state.uniform === 'scout' && state.sash !== 'none' && state.rank !== 'aol') {
-            add({ id: 'sash-back', view: 'back', x: 218, y: 262, svg: sashBack(state.sash), name: state.sash === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash', nopin: true,
+        if (kindS !== 'none') {
+            add({ id: 'sash-back', view: 'back', x: 218, y: 262, svg: sashBack(kindS), name: kindS === 'merit' ? 'Merit badge sash' : 'Order of the Arrow sash', nopin: true,
                 where: 'Crosses from the right shoulder to the left hip.', why: 'Merit badges may go on the back of the sash once the front is full.' });
         }
 
@@ -824,7 +831,8 @@
         if (u === 'adult') {
             h += '<fieldset><legend>Position</legend><label class="ug-field">Position patch ' + select2('ug-role', ROLES, state.role) + '</label>' +
                 '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) + check('ug-temp', 'Temporary patch (camp or event)', state.tempPatch) +
-                check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div></fieldset>' +
+                check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div>' +
+                '<label class="ug-field">Sash ' + select2('ug-adultsash', [{ id: 'none', name: 'None' }, { id: 'oa', name: 'Order of the Arrow sash' }], state.adultSash) + '</label></fieldset>' +
                 '<fieldset><legend>Square knots</legend><div class="ug-grid">' +
                 KNOTS.map(function (k) { return check('ug-knot-' + k.id, k.name, state.knots[k.id]); }).join('') + '</div></fieldset>';
         }
@@ -843,6 +851,7 @@
         if (id === 'ug-den') { state.den = t.value; }
         if (id === 'ug-position') { state.position = t.value; }
         if (id === 'ug-sash') { state.sash = t.value; }
+        if (id === 'ug-adultsash') { state.adultSash = t.value; }
         if (id === 'ug-role') { state.role = t.value; }
         render();
     });
