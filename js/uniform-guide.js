@@ -460,9 +460,11 @@
         // Right sleeve (wearer's right)
         add({ id: 'flag', view: 'right', x: 200, y: 134, svg: P.flag(), name: 'U.S. flag',
             where: 'Right sleeve, position 1, centered just below the shoulder seam.', why: 'Comes sewn on most shirts. Scouting America uses the standard flag, with the stars at the upper left as you look at it. The reversed flag is for military uniforms.' });
-        if (state.uniform === 'scout' && state.patrol) {
-            add({ id: 'patrol', view: 'right', x: 200, y: 166, svg: P.patrol(state.rank === 'aol'), name: state.rank === 'aol' ? 'Arrow of Light patrol emblem' : 'Patrol emblem',
-                where: 'Right sleeve, below the U.S. flag.', why: 'Each patrol picks its own emblem and name.' });
+        if (state.uniform === 'scout') {
+            // Each troop's own patrol patch, always shown: Poison Dart Frog for Troop 1147, Waffle for Troop 147
+            var patrolImg = UNIT === 'troop1147' ? 'patrol-poison-dart-frog' : UNIT === 'troop147' ? 'patrol-waffle' : null;
+            add({ id: 'patrol', view: 'right', x: 200, y: 164, svg: patrolImg ? P.photo(patrolImg, 16) : P.patrol(state.rank === 'aol'), img: patrolImg || undefined, name: patrolImg ? (UNIT === 'troop1147' ? 'Patrol emblem: Poison Dart Frog' : 'Patrol emblem: Waffle') : state.rank === 'aol' ? 'Arrow of Light patrol emblem' : 'Patrol emblem',
+                where: 'Right sleeve, centered just below the U.S. flag.', why: 'Each patrol picks its own emblem and name.' });
         }
 
         // Back
@@ -811,7 +813,6 @@
                 SCOUT_RANKS.map(function (r) { return radio('ug-rank', r.id, r.id === 'aol' ? 'Arrow of Light (Cub)' : r.name, state.rank === r.id); }).join('') + '</div></fieldset>';
             h += '<fieldset><legend>Awards and extras</legend><div class="ug-grid">' +
                 (state.rank === 'aol' ? '' : check('ug-aolearned', 'Earned Arrow of Light', state.aolEarned)) +
-                check('ug-patrol', 'Patrol emblem', state.patrol) +
                 (state.rank === 'aol' ? '' : check('ug-oa', 'Order of the Arrow', state.oa)) +
                 check('ug-medal', 'Religious emblem', state.medal) + check('ug-temp', 'Temporary patch (camp or event)', state.tempPatch) +
                 check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div>' +
@@ -837,7 +838,7 @@
         if (id.indexOf('ug-cub-') === 0) { state.cubRanks[id.slice(7)] = t.checked; }
         if (id.indexOf('ug-knot-') === 0) { state.knots[id.slice(8)] = t.checked; }
         var map = { 'ug-webelos': 'webelos', 'ug-cubaol': 'cubAol', 'ug-cubmedal': 'cubMedal', 'ug-denner': 'denner', 'ug-kerchief': 'kerchief',
-            'ug-aolearned': 'aolEarned', 'ug-patrol': 'patrol', 'ug-oa': 'oa', 'ug-medal': 'medal', 'ug-trained': 'trained', 'ug-woodbadge': 'woodbadge', 'ug-adultoa': 'adultOa', 'ug-temp': 'tempPatch' };
+            'ug-aolearned': 'aolEarned', 'ug-oa': 'oa', 'ug-medal': 'medal', 'ug-trained': 'trained', 'ug-woodbadge': 'woodbadge', 'ug-adultoa': 'adultOa', 'ug-temp': 'tempPatch' };
         if (map[id]) { state[map[id]] = t.checked; }
         if (id === 'ug-den') { state.den = t.value; }
         if (id === 'ug-position') { state.position = t.value; }
