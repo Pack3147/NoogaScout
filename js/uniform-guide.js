@@ -27,13 +27,13 @@
     ];
     var SCOUT_RANKS = [
         { id: 'aol', name: 'Arrow of Light Scout', short: 'AOL' },
-        { id: 'scout', name: 'Scout', short: 'S' },
-        { id: 'tenderfoot', name: 'Tenderfoot', short: 'T' },
-        { id: 'second', name: 'Second Class', short: '2C' },
-        { id: 'first', name: 'First Class', short: '1C' },
-        { id: 'star', name: 'Star', short: '' },
-        { id: 'life', name: 'Life', short: '' },
-        { id: 'eagle', name: 'Eagle Scout', short: '' }
+        { id: 'scout', name: 'Scout', short: 'S', img: 'rank-scout' },
+        { id: 'tenderfoot', name: 'Tenderfoot', short: 'T', img: 'rank-tenderfoot' },
+        { id: 'second', name: 'Second Class', short: '2C', img: 'rank-second-class' },
+        { id: 'first', name: 'First Class', short: '1C', img: 'rank-first-class' },
+        { id: 'star', name: 'Star', short: '', img: 'rank-star' },
+        { id: 'life', name: 'Life', short: '', img: 'rank-life' },
+        { id: 'eagle', name: 'Eagle Scout', short: '', img: 'rank-eagle' }
     ];
     // Youth leadership position patches (both troops). img is the file in assets/patches.
     var POSITIONS = [
@@ -302,6 +302,10 @@
                 (k.c ? '<rect x="-11.6" y="2.6" width="23.2" height="2" fill="' + k.c + '"/>' : '') +
                 strand(A, 1.3) + strand(B, 1.3) + strand(over, 1.3) + '</g>';
         },
+        ovalPhoto: function (img, w, h) {
+            // Picture of a real oval rank badge
+            return '<image href="' + patchUrl(img) + '" x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '"/>';
+        },
         photo: function (img, r) {
             // Picture of the real patch, cut to a circle
             return '<image href="' + patchUrl(img) + '" x="' + (-r) + '" y="' + (-r) + '" width="' + (2 * r) + '" height="' + (2 * r) + '"/>';
@@ -370,7 +374,8 @@
         if (state.uniform === 'scout') {
             var rk = rankById(state.rank), aolScout = state.rank === 'aol';
             if (!aolScout) {
-                var badge = { star: P.star(), life: P.heart(), eagle: P.eagle() }[rk.id] || P.circle('#d9c79c', '#b48a1e', 16, rk.short);
+                // Picture of the real oval badge (Eagle a little larger)
+                var badge = rk.id === 'eagle' ? P.ovalPhoto(rk.img, 38, 47) : P.ovalPhoto(rk.img, 36, 44);
                 add({ id: 'rank', view: 'front', x: 253, y: 258, svg: badge, name: rk.name + ' rank badge',
                     where: 'Centered on the left pocket. Only the current rank is worn.', why: 'Shows where the Scout is on the trail to Eagle.' });
             }
