@@ -83,7 +83,8 @@ Below are the forms you may need to complete as part of your involvement with Pa
     <footer class="site-footer">
         <p><a href="../index.html">NoogaScout</a> · <a href="../fundraising.html">Fundraising</a></p>
         <p>Ooltewah, Tennessee · Serving Hamilton County</p>
-        <p>&copy; 2026 NoogaScout</p>
+        <p>&copy; <span class="js-year">2026</span> NoogaScout</p>
+        <script>document.querySelectorAll('.js-year').forEach(function(e){e.textContent=new Date().getFullYear();});</script>
     </footer>
 
     <script src="../js/gallery.js" defer></script>

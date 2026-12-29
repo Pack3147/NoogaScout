@@ -83,7 +83,8 @@ Troop 1147 meets every Wednesday at 6:30 to 8:00 PM at Ooltewah United Methodist
     <footer class="site-footer">
         <p><a href="../index.html">NoogaScout</a> · <a href="../fundraising.html">Fundraising</a></p>
         <p>Ooltewah, Tennessee · Serving Hamilton County</p>
-        <p>&copy; 2026 NoogaScout</p>
+        <p>&copy; <span class="js-year">2026</span> NoogaScout</p>
+        <script>document.querySelectorAll('.js-year').forEach(function(e){e.textContent=new Date().getFullYear();});</script>
     </footer>
 
     <script src="../js/gallery.js" defer></script>
