@@ -397,7 +397,7 @@ window.__ug3d = 'started';
         if (u === 'adult') {
             h += '<fieldset><legend>Position</legend><label class="ug-field">Position patch ' + select2('ug-role', ROLES, state.role) + '</label>' +
                 '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) +
-                check('ug-adultoa', 'Order of the Arrow', state.adultOa) + '</div></fieldset>' +
+                '</div></fieldset>' +
                 '<fieldset><legend>Square knots</legend><div class="ug-grid">' +
                 KNOTS.map(function (k) { return check('ug-knot-' + k.id, k.name, state.knots[k.id]); }).join('') + '</div></fieldset>';
         }
@@ -478,7 +478,7 @@ window.__ug3d = 'started';
                     where: 'Centered below the left pocket, touching the bottom edge of the pocket.', why: aolScout ? 'The highest Cub Scout award, worn below the left pocket just as on the blue shirt.' : 'Scouts who earned Arrow of Light as Cub Scouts keep wearing it on the tan uniform. Adults wear it as a square knot.' });
             }
             if (state.oa && !aolScout) {
-                add({ id: 'oa', anchor: 'Flap_R', dx: 0, dy: 0, w: 72, h: 26, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
+                add({ id: 'oa', anchor: 'Flap_R', dx: 0, dy: -0.005, w: 60, h: 22.6, svg: P.ovalPhoto('oa-lodge-flap', 60, 22.6), img: 'oa-lodge-flap', name: 'Order of the Arrow lodge flap: Talidandaganu Lodge 293',
                     where: 'On the right pocket flap. It may not extend beyond the flap.', why: 'Shows membership in the Order of the Arrow, Scouting\'s honor society.' });
             }
             if (state.medal) {
@@ -501,10 +501,6 @@ window.__ug3d = 'started';
                     where: 'Centered above the left pocket in rows of three, the first row resting right on top of the pocket flap.',
                     why: 'Adults wear square knots for youth awards they earned and adult recognitions. Showing: ' + chosen.map(function (x) { return x.name; }).join(', ') + '.' });
             });
-            if (state.adultOa) {
-                add({ id: 'oa', anchor: 'Flap_R', dx: 0, dy: 0, w: 72, h: 26, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
-                    where: 'On the right pocket flap.', why: 'Shows membership in the Order of the Arrow.' });
-            }
             if (state.woodbadge) {
                 add({ id: 'woodbadge', anchor: 'Chest_L', dx: -0.115, dy: -0.05, w: 26, h: 22, svg: '<g filter="url(#s)"><path d="M-10 -10 Q-6 0 -4 4 M10 -10 Q6 0 4 4" stroke="#6b4a2a" stroke-width="1.6" fill="none"/><rect x="-7" y="2" width="5" height="9" rx="2.5" fill="#a87a4a" stroke="#6b4a2a"/><rect x="2" y="2" width="5" height="9" rx="2.5" fill="#a87a4a" stroke="#6b4a2a"/></g>',
                     name: 'Wood Badge beads', where: 'Worn around the neck on a leather thong, with the Wood Badge neckerchief and woggle.', why: 'Earned by finishing Wood Badge, Scouting\'s advanced leadership course.' });

@@ -384,7 +384,7 @@
                     where: 'Centered below the left pocket, touching the bottom edge of the pocket.', why: aolScout ? 'The highest Cub Scout award, worn below the left pocket just as on the blue shirt.' : 'Scouts who earned Arrow of Light as Cub Scouts keep wearing it on the tan uniform, even as adults (as a square knot).' });
             }
             if (state.oa && !aolScout) {
-                add({ id: 'oa', view: 'front', x: 147, y: 222, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
+                add({ id: 'oa', view: 'front', x: 147, y: 221.5, svg: P.ovalPhoto('oa-lodge-flap', 62, 23.4), img: 'oa-lodge-flap', name: 'Order of the Arrow lodge flap: Talidandaganu Lodge 293',
                     where: 'On the right pocket flap. It may not extend beyond the flap.', why: 'Shows membership in the Order of the Arrow, Scouting\'s honor society.' });
             }
             if (state.medal) {
@@ -409,10 +409,6 @@
                 add({ id: 'knot-' + k.id, view: 'front', x: 253 + (col - (inRow - 1) / 2) * 24, y: 203 - row * 11, svg: P.knot(k), name: k.name + ' square knot',
                     where: 'Centered above the left pocket in rows of three, the first row resting right on top of the pocket flap.', why: 'Adults wear square knots in place of the youth awards they earned or the adult recognitions they received.' });
             });
-            if (state.adultOa) {
-                add({ id: 'oa', view: 'front', x: 147, y: 222, svg: P.flapColor(), name: 'Order of the Arrow lodge flap',
-                    where: 'On the right pocket flap.', why: 'Shows membership in the Order of the Arrow.' });
-            }
             if (state.woodbadge) {
                 add({ id: 'woodbadge', view: 'front', x: 200, y: 140, z: 2, svg: woodBadge(), name: 'Wood Badge beads',
                     where: 'Worn around the neck on a leather thong, with the Wood Badge neckerchief and woggle.', why: 'Earned by finishing Wood Badge, Scouting\'s advanced leadership course.' });
@@ -779,7 +775,7 @@
         if (u === 'adult') {
             h += '<fieldset><legend>Position</legend><label class="ug-field">Position patch ' + select2('ug-role', ROLES, state.role) + '</label>' +
                 '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) +
-                check('ug-adultoa', 'Order of the Arrow', state.adultOa) + check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div></fieldset>' +
+                check('ug-kerchief', 'Neckerchief', state.kerchief) + '</div></fieldset>' +
                 '<fieldset><legend>Square knots</legend><div class="ug-grid">' +
                 KNOTS.map(function (k) { return check('ug-knot-' + k.id, k.name, state.knots[k.id]); }).join('') + '</div></fieldset>';
         }
