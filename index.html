@@ -68,7 +68,8 @@
     <!-- Footer info -->
     <footer class="landing-footer">
         <p>Ooltewah, Tennessee | Serving Hamilton County | <a href="fundraising.html" style="color:#fcd116">Fundraising</a></p>
-        <p>&copy; 2026 NoogaScout. All rights reserved.</p>
+        <p>&copy; <span class="js-year">2026</span> NoogaScout. All rights reserved.</p>
+        <script>document.querySelectorAll('.js-year').forEach(function(e){e.textContent=new Date().getFullYear();});</script>
     </footer>
 
     <script src="js/stars-data.js" defer></script>

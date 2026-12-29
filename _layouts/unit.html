@@ -51,7 +51,8 @@
     <footer class="site-footer">
         <p><a href="{{ base }}index.html">NoogaScout</a> · <a href="{{ base }}fundraising.html">Fundraising</a></p>
         <p>Ooltewah, Tennessee · Serving Hamilton County</p>
-        <p>&copy; {{ site.time | date: '%Y' }} NoogaScout</p>
+        <p>&copy; <span class="js-year">{{ site.time | date: '%Y' }}</span> NoogaScout</p>
+        <script>document.querySelectorAll('.js-year').forEach(function(e){e.textContent=new Date().getFullYear();});</script>
     </footer>
 
     <script src="{{ base }}js/gallery.js" defer></script>
