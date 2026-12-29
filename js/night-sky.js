@@ -1,7 +1,7 @@
 /*
  * NoogaScout night sky
- * Draws the real sky over Ooltewah, Tennessee on a canvas, looking north,
- * and turns it like a time lapse around the North Star.
+ * Draws the real sky over Ooltewah, Tennessee on a canvas, looking north over the
+ * lake in the background photo, and turns it like a time lapse around the North Star.
  * Star positions come from js/stars-data.js (window.NOOGA_STARS).
  * Stays sharp on any screen, pauses in hidden tabs, and holds still
  * for visitors whose device asks for reduced motion.
@@ -17,8 +17,11 @@
     var LAT = 35.07;            // Ooltewah / Apison, degrees north
     var LON = -85.06;           // degrees east (west is negative)
     var SPEED = 360;            // sky time runs 360x real time: one full turn about every 4 minutes
-    var FOV = 110;              // degrees across the longer side of the screen
-    var POLE_Y = 0.32;          // where the North Star sits, as a share of screen height
+    var POLE_Y = 0.22;          // where the North Star sits, as a share of screen height
+    var MAX_HFOV = 120;         // widest view across the screen, in degrees, so wide screens don't stretch
+    // The far shore of the lake in assets/CampingBackground.png (1280 x 579), as a share of its height.
+    // The sky's horizon is set on that line, so stars set into the lake's horizon, not above or below it.
+    var BG_W = 1280, BG_H = 579, BG_HORIZON = 0.596;
     var MAX_FPS = 30;           // smooth enough for a slow sky, easy on phone batteries
     var MILKY_WAY_STARS = 5000; // faint dots that make the Milky Way band
     var MILKY_WAY_GLOWS = 140;  // soft glow patches along the band
@@ -135,17 +138,39 @@
     }
 
     // ---- Screen setup -----------------------------------------------------
+    // A camera looking north, drawn like a normal photo (straight lines stay straight), so the sky fits the
+    // photograph in front of it: the horizon lies flat on the lake's far shore and the North Star stands at
+    // its true height above it (35 degrees here), with the stars turning around it.
     var W = 0, H = 0, dpr = 1, scale = 1, cx = 0, cy = 0;
-    // Camera looks north, centered on the celestial pole (altitude = latitude)
-    var fwd = [0, cosLat, sinLat], up = [0, -sinLat, cosLat];
+    var fwd = [0, 1, 0], up = [0, 0, 1];
+    function aimCamera() {
+        var s = Math.max(W / BG_W, H / BG_H);                     // the photo is sized to cover the screen
+        var hy = (H - BG_H * s) / 2 + BG_HORIZON * BG_H * s;      // where the lake's horizon lands on screen
+        var py = H * POLE_Y;
+        cx = W / 2; cy = H / 2;
+        // Solve the camera tilt t and focal length f so the horizon (altitude 0) lands at hy and the pole
+        // (altitude = latitude) at py:  f*tan(t) = hy - cy  and  f*tan(LAT - t) = cy - py
+        var A = Math.max(1, hy - cy), B = Math.max(1, cy - py), lo = 0.001, hi = LAT * D2R - 0.001;
+        for (var it = 0; it < 60; it++) {
+            var t = (lo + hi) / 2;
+            // balance: A / tan(t) should equal B / tan(LAT - t)
+            if (A / Math.tan(t) > B / Math.tan(LAT * D2R - t)) { lo = t; } else { hi = t; }
+        }
+        var tilt = (lo + hi) / 2;
+        scale = A / Math.tan(tilt);
+        // Keep very wide screens from stretching at the edges: widen the lens limit, then re-aim for the horizon
+        var minF = (W / 2) / Math.tan(MAX_HFOV / 2 * D2R);
+        if (scale < minF) { scale = minF; tilt = Math.atan(A / scale); }
+        fwd = [0, Math.cos(tilt), Math.sin(tilt)];
+        up = [0, -Math.sin(tilt), Math.cos(tilt)];
+    }
     function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         W = window.innerWidth; H = window.innerHeight;
         canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
         canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        scale = (Math.max(W, H) / 2) / (2 * Math.tan(FOV / 4 * D2R));
-        cx = W / 2; cy = H * POLE_Y;
+        aimCamera();
         draw(lastT);
     }
 
@@ -158,11 +183,11 @@
         var north = o.sdec * cosLat - o.cdec * cosH * sinLat;
         var upz = o.sdec * sinLat + o.cdec * cosH * cosLat;
         alt = upz;
-        if (upz < -0.05) { return false; }               // below the horizon
+        if (upz < -0.01) { return false; }               // below the horizon
         var Z = north * fwd[1] + upz * fwd[2];
-        if (Z < -0.3) { return false; }                  // behind the viewer
+        if (Z < 0.2) { return false; }                   // behind or far to the side of the viewer
         var Y = north * up[1] + upz * up[2];
-        var k = 2 / (1 + Z) * scale;                     // stereographic projection
+        var k = scale / Z;                               // a normal camera lens (rectilinear)
         px = cx + east * k; py = cy - Y * k;
         return px > -40 && px < W + 40 && py > -40 && py < H + 40;
     }
@@ -202,7 +227,7 @@
         for (var a = 0; a < glows.length; a++) {
             var gw = glows[a];
             if (!project(gw, cosL, sinL)) { continue; }
-            var r = gw.rad * scale * 2;
+            var r = gw.rad * scale;
             var rg = ctx.createRadialGradient(px, py, 0, px, py, r);
             rg.addColorStop(0, 'rgba(' + gw.col + ',' + gw.a * Math.min(1, alt * 4 + 0.3) + ')');
             rg.addColorStop(1, 'rgba(' + gw.col + ',0)');
