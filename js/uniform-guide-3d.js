@@ -62,25 +62,45 @@ window.__ug3d = 'started';
         { id: 'life', name: 'Life', short: '' },
         { id: 'eagle', name: 'Eagle Scout', short: '' }
     ];
+    // Youth leadership position patches (both troops). img is the file in assets/patches.
     var POSITIONS = [
         { id: 'none', name: 'None' },
-        { id: 'spl', name: 'Senior Patrol Leader', short: 'SPL', ring: '#c9a227' },
-        { id: 'aspl', name: 'Assistant Senior Patrol Leader', short: 'ASPL', ring: '#c9a227' },
-        { id: 'pl', name: 'Patrol Leader', short: 'PL', ring: '#2e7d4f' },
-        { id: 'scribe', name: 'Scribe', short: 'SCR', ring: '#2e7d4f' },
-        { id: 'qm', name: 'Quartermaster', short: 'QM', ring: '#2e7d4f' },
-        { id: 'denchief', name: 'Den Chief', short: 'DC', ring: '#2a5db0' }
+        { id: 'spl', name: 'Senior Patrol Leader', img: 'senior-patrol-leader' },
+        { id: 'aspl', name: 'Assistant Senior Patrol Leader', img: 'assistant-senior-patrol-leader' },
+        { id: 'pl', name: 'Patrol Leader', img: 'patrol-leader' },
+        { id: 'apl', name: 'Assistant Patrol Leader', img: 'assistant-patrol-leader' },
+        { id: 'troopguide', name: 'Troop Guide', img: 'troop-guide' },
+        { id: 'instructor', name: 'Instructor', img: 'instructor' },
+        { id: 'denchief', name: 'Den Chief', img: 'den-chief' },
+        { id: 'jasm', name: 'Junior Assistant Scoutmaster', img: 'junior-assistant-scoutmaster' },
+        { id: 'scribe', name: 'Scribe', img: 'scribe' },
+        { id: 'qm', name: 'Quartermaster', img: 'quartermaster' },
+        { id: 'librarian', name: 'Librarian', img: 'librarian' },
+        { id: 'bugler', name: 'Bugler', img: 'bugler' },
+        { id: 'chaplainaide', name: 'Chaplain Aide', img: 'chaplain-aide' },
+        { id: 'historian', name: 'Troop Historian', img: 'troop-historian' },
+        { id: 'webmaster', name: 'Webmaster', img: 'webmaster' },
+        { id: 'oeg', name: 'Outdoor Ethics Guide', img: 'outdoor-ethics-guide' }
     ];
-    var ROLES = [
-        { id: 'cubmaster', name: 'Cubmaster', short: 'CM', loop: 'blue' },
-        { id: 'denleader', name: 'Den Leader', short: 'DL', loop: 'blue' },
-        { id: 'packcc', name: 'Pack Committee Chair', short: 'CC', loop: 'blue' },
-        { id: 'scoutmaster', name: 'Scoutmaster', short: 'SM', loop: 'green' },
-        { id: 'asm', name: 'Assistant Scoutmaster', short: 'ASM', loop: 'green' },
-        { id: 'troopcc', name: 'Troop Committee Chair', short: 'CC', loop: 'green' },
-        { id: 'tcm', name: 'Troop Committee Member', short: 'MC', loop: 'green' },
-        { id: 'cor', name: 'Chartered Organization Rep', short: 'COR', loop: 'silver' }
+    // Adult position patches: the pack's on the Pack pages, the troops' on both Troop pages.
+    var ROLES = UNIT === 'pack' ? [
+        { id: 'cubmaster', name: 'Cubmaster', loop: 'blue', img: 'cubmaster' },
+        { id: 'acm', name: 'Assistant Cubmaster', loop: 'blue', img: 'assistant-cubmaster' },
+        { id: 'denleader', name: 'Den Leader', loop: 'blue', img: 'den-leader' },
+        { id: 'adl', name: 'Assistant Den Leader', loop: 'blue', img: 'assistant-den-leader' },
+        { id: 'packcc', name: 'Pack Committee Chair', loop: 'blue', img: 'pack-committee-chair' },
+        { id: 'packcom', name: 'Pack Committee', loop: 'blue', img: 'pack-committee' }
+    ] : [
+        { id: 'scoutmaster', name: 'Scoutmaster', loop: 'green', img: 'scoutmaster' },
+        { id: 'asm', name: 'Assistant Scoutmaster', loop: 'green', img: 'assistant-scoutmaster' },
+        { id: 'troopcc', name: 'Troop Committee Chair', loop: 'green', img: 'troop-committee-chair' },
+        { id: 'troopcom', name: 'Troop Committee', loop: 'green', img: 'troop-committee' },
+        { id: 'chaplain', name: 'Chaplain', loop: 'green', img: 'chaplain' },
+        { id: 'urec', name: 'Unit Religious Emblems Coordinator', loop: 'green', img: 'religious-emblems-coordinator' }
     ];
+    // Folder the site lives in, taken from the model's address (assets/models/...)
+    var BASE = (root.getAttribute('data-model') || 'assets/models/field-shirt.glb').replace(/assets\/models\/.*$/, '');
+    function patchUrl(img) { return BASE + 'assets/patches/' + img + '.webp'; }
     var KNOTS = [
         { id: 'eagle', name: 'Eagle Scout', a: '#b3202a', b: '#ffffff', c: '#1f3f8f' },
         { id: 'aol', name: 'Arrow of Light', a: '#2a5db0', b: '#e8c34a' },
@@ -309,8 +329,9 @@ window.__ug3d = 'started';
                 (k.c ? '<rect x="-11.6" y="2.6" width="23.2" height="2" fill="' + k.c + '"/>' : '') +
                 strand(A, 1.3) + strand(B, 1.3) + strand(over, 1.3) + '</g>';
         },
-        office: function (r) {
-            return P.circle(state.uniform === 'adult' && r.loop === 'blue' ? '#24447f' : '#d6c398', LOOP_COLORS[r.loop] === LOOP_COLORS.silver ? '#8a8f96' : LOOP_COLORS[r.loop], 15, r.short, r.loop === 'blue' ? '#e8c34a' : '#3d2f12');
+        photo: function (img, r) {
+            // Picture of the real patch, cut to a circle
+            return '<image href="' + patchUrl(img) + '" x="' + (-r) + '" y="' + (-r) + '" width="' + (2 * r) + '" height="' + (2 * r) + '"/>';
         },
         trained: function () {
             return '<g><rect x="-14" y="-4.5" width="28" height="9" rx="1.5" fill="#d6c398" stroke="#b3202a" stroke-width="1.2"/><text y="3" text-anchor="middle" font-size="6" font-weight="700" fill="#b3202a" font-family="Arial,sans-serif">TRAINED</text></g>';
@@ -365,12 +386,12 @@ window.__ug3d = 'started';
                 check('ug-medal', 'Religious emblem', state.medal) +
                 '</div>' +
                 (state.rank === 'aol' ? '' :
-                    '<label class="ug-field">Leadership position ' + select2('ug-position', POSITIONS, state.position) + '</label>' +
+                    '<label class="ug-field">Position patch ' + select2('ug-position', POSITIONS, state.position) + '</label>' +
                     '<label class="ug-field">Sash ' + select2('ug-sash', [{ id: 'none', name: 'None' }, { id: 'merit', name: 'Merit badge sash' }, { id: 'oa', name: 'Order of the Arrow sash' }], state.sash) + '</label>') +
                 '</fieldset>';
         }
         if (u === 'adult') {
-            h += '<fieldset><legend>Position</legend><label class="ug-field">Registered position ' + select2('ug-role', ROLES, state.role) + '</label>' +
+            h += '<fieldset><legend>Position</legend><label class="ug-field">Position patch ' + select2('ug-role', ROLES, state.role) + '</label>' +
                 '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) +
                 check('ug-adultoa', 'Order of the Arrow', state.adultOa) + '</div></fieldset>' +
                 '<fieldset><legend>Square knots</legend><div class="ug-grid">' +
@@ -501,12 +522,12 @@ window.__ug3d = 'started';
             where: 'Left sleeve, position 2, touching the council emblem.', why: troopNumbers() ? 'Troop number: green numbers on tan, one patch per digit, sewn edge to edge.' : 'Pack number: white numbers on red, one patch per digit, sewn edge to edge.' });
         if (state.uniform === 'scout' && state.position !== 'none' && state.rank !== 'aol') {
             var po = find(POSITIONS, state.position);
-            add({ id: 'position', anchor: 'SleeveTop_L', dx: 0, dy: -0.078, w: 34, h: 34, wrapX: 4.5, svg: P.circle('#d6c398', po.ring, 15, po.short, '#3d2f12'), name: 'Position patch: ' + po.name,
+            add({ id: 'position', anchor: 'SleeveTop_L', dx: 0, dy: -0.078, w: 34, h: 34, wrapX: 4.5, svg: P.photo(po.img, 16.5), img: po.img, name: 'Position patch: ' + po.name,
                 where: 'Left sleeve, position 3, directly below and touching the unit numbers. Youth and adults on the tan shirt wear it in the same spot.', why: 'Shows the leadership role the Scout holds right now.' });
         }
         if (state.uniform === 'adult') {
             var role = find(ROLES, state.role);
-            add({ id: 'office', anchor: 'SleeveTop_L', dx: 0, dy: -0.078, w: 34, h: 34, wrapX: 4.5, svg: P.office(role), name: 'Position patch: ' + role.name,
+            add({ id: 'office', anchor: 'SleeveTop_L', dx: 0, dy: -0.078, w: 34, h: 34, wrapX: 4.5, svg: P.photo(role.img, 16.5), img: role.img, name: 'Position patch: ' + role.name,
                 where: 'Left sleeve, position 3, directly below and touching the unit numbers. Youth and adults on the tan shirt wear it in the same spot.', why: 'Shows the leader\'s registered position.' });
             if (state.trained) {
                 add({ id: 'trained', anchor: 'SleeveTop_L', dx: 0, dy: -0.119, w: 30, h: 12, wrapX: 4.5, svg: P.trained(), name: 'Trained emblem',
@@ -589,10 +610,22 @@ window.__ug3d = 'started';
     ro.observe(stageEl);
 
     // Turn a patch drawing into a texture
-    function patchTexture(svg, w, h) {
-        var keyStr = w + 'x' + h + svg;
+    function patchTexture(svg, w, h, photo) {
+        var keyStr = w + 'x' + h + (photo || svg);
         if (texCache[keyStr]) { return texCache[keyStr]; }
         var scale = 8, cw = Math.ceil(w * scale), ch = Math.ceil(h * scale);
+        if (photo) {
+            // A picture of the real patch: draw it straight onto the texture
+            var pc = document.createElement('canvas'); pc.width = cw; pc.height = ch;
+            var ptex = new THREE.CanvasTexture(pc);
+            ptex.colorSpace = THREE.SRGBColorSpace;
+            ptex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            var pim = new Image();
+            pim.onload = function () { pc.getContext('2d').drawImage(pim, 0, 0, cw, ch); ptex.needsUpdate = true; };
+            pim.src = patchUrl(photo);
+            texCache[keyStr] = ptex;
+            return ptex;
+        }
         var src = '<svg xmlns="http://www.w3.org/2000/svg" width="' + cw + '" height="' + ch + '" viewBox="' + (-w / 2) + ' ' + (-h / 2) + ' ' + w + ' ' + h + '">' +
             '<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.45"/></filter></defs>' +
             svg.replace(/url\(#ug-soft\)/g, 'url(#s)') + '</svg>';
@@ -714,7 +747,7 @@ window.__ug3d = 'started';
                 return;
             }
             var pose = surfacePose(it.anchor, it.dx, it.dy);
-            var mat = new THREE.MeshStandardMaterial({ map: patchTexture(it.svg, it.w, it.h), transparent: true, alphaTest: 0.04, roughness: 0.85, metalness: 0,
+            var mat = new THREE.MeshStandardMaterial({ map: patchTexture(it.svg, it.w, it.h, it.img), transparent: true, alphaTest: 0.04, roughness: 0.85, metalness: 0,
                 polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
             var geo = new THREE.PlaneGeometry(it.w * S, it.h * S, it.wrapX ? 12 : 1, it.bend ? 10 : 1);
             if (it.wrapX) {
