@@ -128,7 +128,7 @@ window.__ug3d = 'started';
         rank: UNIT === 'pack' ? 'aol' : 'first', aolEarned: true, patrol: true, position: 'none',
         oa: false, sash: 'none', medal: false, kerchief: true,
         role: UNIT === 'pack' ? 'cubmaster' : 'scoutmaster', trained: true,
-        knots: { eagle: true }, woodbadge: false, adultOa: false
+        knots: { eagle: true }, woodbadge: false, adultOa: false, tempPatch: false
     };
     var selected = null, lastIds = {};
 
@@ -333,6 +333,12 @@ window.__ug3d = 'started';
             // Picture of a real oval rank badge
             return '<image href="' + patchUrl(img) + '" x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '"/>';
         },
+        hanger: function () {
+            // Button tab: a short loop over the pocket button that the temporary patch hangs from
+            return '<g><rect x="-3.4" y="-4.2" width="6.8" height="9.4" rx="1.6" fill="#3a3a3a" fill-opacity=".85"/>' +
+                '<rect x="-2.4" y="-3.2" width="4.8" height="7.4" rx="1" fill="none" stroke="rgba(255,255,255,.3)" stroke-width=".5"/>' +
+                '<circle cy="-1.4" r="2.3" fill="#e2d8bf" stroke="#9c8c66" stroke-width=".6"/></g>';
+        },
         photo: function (img, r) {
             // Picture of the real patch, cut to a circle
             return '<image href="' + patchUrl(img) + '" x="' + (-r) + '" y="' + (-r) + '" width="' + (2 * r) + '" height="' + (2 * r) + '"/>';
@@ -376,7 +382,7 @@ window.__ug3d = 'started';
                 check('ug-webelos', 'Webelos (4th grade)', state.webelos) + '</div></fieldset>' +
                 '<fieldset><legend>Awards and extras</legend><div class="ug-grid">' +
                 check('ug-cubaol', 'Arrow of Light earned', state.cubAol) +
-                check('ug-cubmedal', 'Religious emblem', state.cubMedal) +
+                check('ug-cubmedal', 'Religious emblem', state.cubMedal) + check('ug-temp', 'Temporary patch (camp or event)', state.tempPatch) +
                 '</div>' +
                 '</fieldset>';
         }
@@ -387,7 +393,7 @@ window.__ug3d = 'started';
                 (state.rank === 'aol' ? '' : check('ug-aolearned', 'Earned Arrow of Light', state.aolEarned)) +
                 check('ug-patrol', 'Patrol emblem', state.patrol) +
                 (state.rank === 'aol' ? '' : check('ug-oa', 'Order of the Arrow', state.oa)) +
-                check('ug-medal', 'Religious emblem', state.medal) +
+                check('ug-medal', 'Religious emblem', state.medal) + check('ug-temp', 'Temporary patch (camp or event)', state.tempPatch) +
                 '</div>' +
                 (state.rank === 'aol' ? '' :
                     '<label class="ug-field">Position patch ' + select2('ug-position', POSITIONS, state.position) + '</label>' +
@@ -396,7 +402,7 @@ window.__ug3d = 'started';
         }
         if (u === 'adult') {
             h += '<fieldset><legend>Position</legend><label class="ug-field">Position patch ' + select2('ug-role', ROLES, state.role) + '</label>' +
-                '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) +
+                '<div class="ug-grid">' + check('ug-trained', 'Trained', state.trained) + check('ug-woodbadge', 'Wood Badge', state.woodbadge) + check('ug-temp', 'Temporary patch (camp or event)', state.tempPatch) +
                 '</div></fieldset>' +
                 '<fieldset><legend>Square knots</legend><div class="ug-grid">' +
                 KNOTS.map(function (k) { return check('ug-knot-' + k.id, k.name, state.knots[k.id]); }).join('') + '</div></fieldset>';
@@ -411,7 +417,7 @@ window.__ug3d = 'started';
         if (id.indexOf('ug-cub-') === 0) { state.cubRanks[id.slice(7)] = t.checked; }
         if (id.indexOf('ug-knot-') === 0) { state.knots[id.slice(8)] = t.checked; }
         var map = { 'ug-webelos': 'webelos', 'ug-cubaol': 'cubAol', 'ug-cubmedal': 'cubMedal', 'ug-denner': 'denner', 'ug-kerchief': 'kerchief',
-            'ug-aolearned': 'aolEarned', 'ug-patrol': 'patrol', 'ug-oa': 'oa', 'ug-medal': 'medal', 'ug-trained': 'trained', 'ug-woodbadge': 'woodbadge', 'ug-adultoa': 'adultOa' };
+            'ug-aolearned': 'aolEarned', 'ug-patrol': 'patrol', 'ug-oa': 'oa', 'ug-medal': 'medal', 'ug-trained': 'trained', 'ug-woodbadge': 'woodbadge', 'ug-adultoa': 'adultOa', 'ug-temp': 'tempPatch' };
         if (map[id]) { state[map[id]] = t.checked; }
         if (id === 'ug-den') { state.den = t.value; }
         if (id === 'ug-position') { state.position = t.value; }
@@ -517,6 +523,11 @@ window.__ug3d = 'started';
         // Left sleeve
         add({ id: 'council', anchor: 'SleeveTop_L', dx: 0, dy: 0.007, w: 54, h: 25, wrapX: 4.5, svg: P.council(), name: 'Council shoulder emblem',
             where: 'Left sleeve, position 1, snug against the shoulder seam.', why: 'Shows your local council. Ours is the Cherokee Area Council.' });
+        if (state.tempPatch) {
+            // Optional temporary patch, hung from the right pocket button (button center about 7 cm above the pocket's marked spot)
+            add({ id: 'temp-tab', anchor: 'Pocket_R', dx: 0, dy: 0.0652, w: 7, h: 10, svg: P.hanger(), name: 'Temporary patch', nopin: true, where: 'Hangs from the right pocket button by a loop, over the right pocket. Only one at a time.', why: 'Optional. A patch from a recent camp, event or trip, like this Fall Camporee. Swap it out when there is a newer one.' });
+            add({ id: 'temp', anchor: 'Pocket_R', dx: 0, dy: 0.018, w: 36, h: 42.6, svg: P.ovalPhoto('temp-patch-fall-camporee', 36, 42.6), img: 'temp-patch-fall-camporee', name: 'Temporary patch', where: 'Hangs from the right pocket button by a loop, over the right pocket. Only one at a time.', why: 'Optional. A patch from a recent camp, event or trip, like this Fall Camporee. Swap it out when there is a newer one.' });
+        }
         var num = numberFor();
         add({ id: 'numerals', anchor: 'SleeveTop_L', dx: 0, dy: -0.031, w: num.length * 10 + 1, h: 17, wrapX: 4.5, svg: P.numerals(num, troopNumbers()), name: 'Unit numerals',
             where: 'Left sleeve, position 2, touching the council emblem.', why: troopNumbers() ? 'Troop number: green numbers on tan, one patch per digit, sewn edge to edge.' : 'Pack number: white numbers on red, one patch per digit, sewn edge to edge.' });
