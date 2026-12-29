@@ -351,6 +351,26 @@ window.__ug3d = 'started';
     };
 
 
+    // A generic merit badge drawn in simple shapes: i picks the design, r is the radius.
+    var MERIT_DESIGNS = [
+        ['#c0392b', '<path d="M-2 -6h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#e8d34a"/>'],
+        ['#8ec5ea', '<path d="M0 -6 L0 4 L-5 4 Z M1 -4 L1 4 L5 4 Z" fill="#fff"/><path d="M-6 5.5 H6" stroke="#2a5db0" stroke-width="1.5"/>'],
+        ['#e8e2c8', '<path d="M-4 -4 H4 L5 5 H-5 Z" fill="#a0602a"/><path d="M-4.5 0 H4.5" stroke="#d9534f" stroke-width="1.2"/>'],
+        ['#6aa0e0', '<rect x="-6" y="-3" width="12" height="8" rx="1.5" fill="#333"/><circle cx="0" cy="1" r="2.5" fill="#9cc"/>'],
+        ['#e8c34a', '<path d="M-6 1 L6 -2 L6 0 L-6 3 Z M-1 -4 L1 3 L-1 3 Z" fill="#fff"/><path d="M-5 5 L5 2" stroke="#c0392b" stroke-width="1.2"/>'],
+        ['#e67e22', '<path d="M-3 -6 V6 M3 -6 V6 M1.5 -6 V-1 M4.5 -6 V-1" stroke="#eee" stroke-width="1.4"/>'],
+        ['#3b7fd1', '<path d="M-6 3 q3 -2 6 0 t6 0" stroke="#fff" stroke-width="1.4" fill="none"/><circle cx="-2" cy="-2" r="1.6" fill="#f2c9a0"/><path d="M-1 -1 L5 -3" stroke="#f2c9a0" stroke-width="1.4"/>'],
+        ['#f2efe2', '<path d="M-6 5 L0 -5 L6 5 Z" fill="#2e7d4f"/><path d="M0 -5 L0 5" stroke="#fff" stroke-width=".8"/>'],
+        ['#c0392b', '<path d="M-3 -4 Q-3 -6 0 -6 Q3 -6 3 -4 L4 3 H-4 Z" fill="#e8c34a"/><circle cy="4.5" r="1.2" fill="#a07a1a"/>'],
+        ['#2e7d4f', '<circle r="4.5" fill="none" stroke="#e8d9a0" stroke-width="1.8"/><circle r="2" fill="none" stroke="#e8d9a0" stroke-width="1.4"/>'],
+        ['#f0d24a', '<path d="M2.5 -4 Q0 -5.5 -2.5 -4 Q-3.5 -1.5 0 0 Q3.5 1.5 2.5 4 Q0 5.5 -2.5 4 M0 -6.5 V6.5" stroke="#2e7d4f" stroke-width="1.5" fill="none"/>'],
+        ['#f4f4f4', '<path d="M-4 3 A5 5 0 0 1 -2 -4 M2 -4 A5 5 0 0 1 4 3 M3 4.5 H-3" stroke="#2e7d4f" stroke-width="1.6" fill="none"/>']
+    ];
+    function meritBadge(i, x, y, r) {
+        var d = MERIT_DESIGNS[i % MERIT_DESIGNS.length], edge = i % 3 === 0 ? '#c8c8d0' : '#b6c24a';
+        return '<g transform="translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') scale(' + (r / 10).toFixed(4) + ')"><circle r="10" fill="' + d[0] + '" stroke="' + edge + '" stroke-width="1.8"/>' + d[1] + '</g>';
+    }
+
     function loop(color) {
         // Shoulder loop seen from above: a band about 2 inches wide (along the strap, left to right here)
         // wrapped over the full width of the epaulet (top to bottom here), darker where it bends over the edges.
@@ -688,8 +708,41 @@ window.__ug3d = 'started';
         if (sashObj) { sashObj.parent.remove(sashObj); sashObj.traverse(function (c) { if (c.geometry) { c.geometry.dispose(); } if (c.material) { c.material.dispose(); } }); sashObj = null; }
     }
 
+    // Sash cloth as one long picture: u runs along the sash (front hip, shoulder, back hip), v across it.
+    function sashTexture(kind, L, width, frontLen) {
+        var W = 4096, H = Math.max(64, Math.round(W * width / L)), pxm = W / L;
+        var c = document.createElement('canvas'); c.width = W; c.height = H;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = kind === 'merit' ? '#4a5a30' : '#f4f2ec'; ctx.fillRect(0, 0, W, H);
+        var tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        if (kind === 'oa') {
+            // The red arrow from the real sash, on the front only, head pointing up toward the right shoulder
+            var img = new Image();
+            img.onload = function () {
+                var aw = 0.72 * width * pxm, al = aw * img.height / img.width;
+                ctx.save(); ctx.translate(0.55 * frontLen * pxm, H / 2); ctx.rotate(Math.PI / 2);
+                ctx.drawImage(img, -aw / 2, -al / 2, aw, al); ctx.restore();
+                tex.needsUpdate = true;
+            };
+            img.src = patchUrl('oa-sash-arrow');
+        } else {
+            // Merit badges in two staggered columns, starting at the shoulder and working down the front
+            var r = 0.0185 * pxm, svg = '', n = 0;
+            for (var k = 0; k < 13; k++) {
+                var s = frontLen - 0.05 - k * 0.04;
+                if (s < 0.14) { break; }
+                svg += meritBadge(n++, s * pxm, H * 0.28, r) + meritBadge(n++, (s - 0.02) * pxm, H * 0.72, r);
+            }
+            var im = new Image();
+            im.onload = function () { ctx.drawImage(im, 0, 0, W, H); tex.needsUpdate = true; };
+            im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + svg + '</svg>');
+        }
+        return tex;
+    }
     function buildSash(kind) {
-        var g = new THREE.Group(), color = kind === 'merit' ? 0x2f5e3a : 0xf1ede3;
+        var g = new THREE.Group();
         var pts = [], N = 28;
         // front: right shoulder down to left hip; then over the shoulder to the back
         for (var i = 0; i <= N; i++) {
@@ -719,26 +772,17 @@ window.__ug3d = 'started';
             pos.push(c.x - side.x, c.y - side.y, c.z - side.z, c.x + side.x, c.y + side.y, c.z + side.z);
             if (s > 0) { var o = (s - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
         }
+        // Distance along the sash for the cloth picture
+        var cum = [0];
+        for (var s2 = 1; s2 < path.length; s2++) { cum.push(cum[s2 - 1] + path[s2].p.distanceTo(path[s2 - 1].p)); }
+        var L = cum[cum.length - 1] || 1, frontLen = cum[Math.max(0, pts.length - 1)] || L / 2, uv = [];
+        for (var s3 = 0; s3 < path.length; s3++) { uv.push(cum[s3] / L, 0, cum[s3] / L, 1); }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         geo.setIndex(idx); geo.computeVertexNormals();
-        var mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.95, side: THREE.DoubleSide });
+        var mat = new THREE.MeshStandardMaterial({ map: sashTexture(kind, L, width, frontLen), roughness: 0.95, side: THREE.DoubleSide });
         g.add(new THREE.Mesh(geo, mat));
-        if (kind === 'oa') {
-            var stripe = [];
-            pts.forEach(function (q) { stripe.push(q.p); });
-            var curve = new THREE.CatmullRomCurve3(stripe.map(function (v) { return v.clone().add(new THREE.Vector3(0, 0, 0.002)); }));
-            g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.006, 6), new THREE.MeshStandardMaterial({ color: 0xb3202a, roughness: 0.8 })));
-        } else {
-            var cols = [0xc0392b, 0x2a5db0, 0xe8c34a, 0x2e7d4f, 0x8e44ad, 0xe67e22];
-            for (var m2 = 0; m2 < 6; m2++) {
-                var q2 = pts[Math.round((0.15 + m2 * 0.13) * (pts.length - 1))];
-                if (!q2) { continue; }
-                var disc = new THREE.Mesh(new THREE.CircleGeometry(0.016, 24), new THREE.MeshStandardMaterial({ color: cols[m2], roughness: 0.8 }));
-                disc.position.copy(q2.p).add(new THREE.Vector3(0, 0, 0.002));
-                g.add(disc);
-            }
-        }
         g.userData.tagPoint = pts.length ? pts[Math.round(pts.length * 0.35)].p.clone() : new THREE.Vector3(0, 0.1, 0.15);
         g.userData.normal = new THREE.Vector3(0, 0, 1);
         return g;
