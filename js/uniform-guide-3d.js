@@ -728,12 +728,12 @@ window.__ug3d = 'started';
             };
             img.src = patchUrl('oa-sash-arrow');
         } else {
-            // Merit badges in two staggered columns, starting at the shoulder and working down the front
-            var r = 0.0185 * pxm, svg = '', n = 0;
-            for (var k = 0; k < 13; k++) {
-                var s = frontLen - 0.05 - k * 0.04;
+            // Merit badges three across, starting at the shoulder and working down the front
+            var r = 0.0175 * pxm, svg = '', n = 0;
+            for (var k = 0; k < 14; k++) {
+                var s = frontLen - 0.05 - k * 0.039;
                 if (s < 0.14) { break; }
-                svg += meritBadge(n++, s * pxm, H * 0.28, r) + meritBadge(n++, (s - 0.02) * pxm, H * 0.72, r);
+                svg += meritBadge(n++, s * pxm, H * 0.18, r) + meritBadge(n++, s * pxm, H * 0.5, r) + meritBadge(n++, s * pxm, H * 0.82, r);
             }
             var im = new Image();
             im.onload = function () { ctx.drawImage(im, 0, 0, W, H); tex.needsUpdate = true; };
@@ -742,46 +742,60 @@ window.__ug3d = 'started';
         return tex;
     }
     function buildSash(kind) {
-        var g = new THREE.Group();
-        var pts = [], N = 28;
-        // front: right shoulder down to left hip; then over the shoulder to the back
-        for (var i = 0; i <= N; i++) {
-            var t = i / N, x = -0.17 + 0.37 * t, y = 0.29 - 0.64 * t;
-            ray.set(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1)); ray.far = 2;
+        // The sash is built as rows across its width, each edge found on the cloth itself and lifted off it,
+        // so the shirt never shows through: front (right shoulder to left hip), over the shoulder, then the back.
+        var g = new THREE.Group(), LIFT = 0.012;
+        var width = kind === 'merit' ? 0.12 : 0.09, hw = width / 2;
+        var dirXY = new THREE.Vector2(0.37, -0.64).normalize(), across = new THREE.Vector2(-dirXY.y, dirXY.x);
+        function hitAt(o, dir) {
+            ray.set(o, dir); ray.far = 3;
             var h = ray.intersectObject(shirt, true);
-            if (h.length) { pts.push({ p: h[0].point.clone().add(new THREE.Vector3(0, 0, 0.009)), side: 1 }); }
+            if (!h.length) { return null; }
+            var n = h[0].face ? h[0].face.normal.clone().transformDirection(h[0].object.matrixWorld) : dir.clone().negate();
+            if (n.dot(dir) > 0) { n.negate(); }
+            return h[0].point.clone().addScaledVector(n, LIFT);
         }
-        var back = [];
-        for (var k = 0; k <= N; k++) {
-            var tb = k / N, xb = -0.17 + 0.37 * tb, yb = 0.29 - 0.64 * tb;
-            ray.set(new THREE.Vector3(xb, yb, -1), new THREE.Vector3(0, 0, 1)); ray.far = 2;
-            var hb = ray.intersectObject(shirt, true);
-            if (hb.length) { back.push({ p: hb[0].point.clone().add(new THREE.Vector3(0, 0, -0.009)), side: -1 }); }
+        function sideRows(zFrom, N) {
+            var rows = [], dir = new THREE.Vector3(0, 0, -Math.sign(zFrom));
+            for (var i = 0; i <= N; i++) {
+                var t = i / N, x = -0.17 + 0.37 * t, y = 0.29 - 0.64 * t;
+                var c = hitAt(new THREE.Vector3(x, y, zFrom), dir);
+                var ea = hitAt(new THREE.Vector3(x - across.x * hw, y - across.y * hw, zFrom), dir);
+                var eb = hitAt(new THREE.Vector3(x + across.x * hw, y + across.y * hw, zFrom), dir);
+                if (c && ea && eb) { rows.push({ c: c, a: ea, b: eb }); }
+            }
+            return rows;
         }
-        var path = pts.slice().reverse();
-        var top = anchors.Epaulet_R.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0.02, 0.012, 0));
-        path.push({ p: top, side: 0 });
-        path = path.concat(back);
-        var width = 0.085, pos = [], idx = [];
-        for (var s = 0; s < path.length; s++) {
-            var a = path[Math.max(0, s - 1)].p, b = path[Math.min(path.length - 1, s + 1)].p;
-            var tan = b.clone().sub(a).normalize();
-            var out = path[s].side === 0 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, path[s].side);
-            var side = new THREE.Vector3().crossVectors(tan, out).normalize().multiplyScalar(width / 2);
-            var c = path[s].p;
-            pos.push(c.x - side.x, c.y - side.y, c.z - side.z, c.x + side.x, c.y + side.y, c.z + side.z);
+        var front = sideRows(1, 48), back = sideRows(-1, 48);
+        var pts = front.map(function (r) { return { p: r.c }; });
+        var rows = front.slice().reverse();
+        if (front.length && back.length) {
+            // Over the shoulder: look down from above between the top front row and the top back row
+            var f0 = front[0].c, b0 = back[0].c, M = 10, down = new THREE.Vector3(0, -1, 0);
+            for (var m = 1; m < M; m++) {
+                var t2 = m / M, cx = f0.x + (b0.x - f0.x) * t2, cz = f0.z + (b0.z - f0.z) * t2;
+                var cc = hitAt(new THREE.Vector3(cx, 1, cz), down);
+                var ca = hitAt(new THREE.Vector3(cx - across.x * hw, 1, cz), down);
+                var cb = hitAt(new THREE.Vector3(cx + across.x * hw, 1, cz), down);
+                if (cc && ca && cb) { rows.push({ c: cc, a: ca, b: cb }); }
+            }
+        }
+        rows = rows.concat(back);
+        var pos = [], idx = [], uv = [], cum = [0];
+        for (var s2 = 1; s2 < rows.length; s2++) { cum.push(cum[s2 - 1] + rows[s2].c.distanceTo(rows[s2 - 1].c)); }
+        var L = cum[cum.length - 1] || 1, frontLen = cum[Math.max(0, front.length - 1)] || L / 2;
+        for (var s = 0; s < rows.length; s++) {
+            var r = rows[s];
+            pos.push(r.a.x, r.a.y, r.a.z, r.b.x, r.b.y, r.b.z);
+            uv.push(cum[s] / L, 0, cum[s] / L, 1);
             if (s > 0) { var o = (s - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
         }
-        // Distance along the sash for the cloth picture
-        var cum = [0];
-        for (var s2 = 1; s2 < path.length; s2++) { cum.push(cum[s2 - 1] + path[s2].p.distanceTo(path[s2 - 1].p)); }
-        var L = cum[cum.length - 1] || 1, frontLen = cum[Math.max(0, pts.length - 1)] || L / 2, uv = [];
-        for (var s3 = 0; s3 < path.length; s3++) { uv.push(cum[s3] / L, 0, cum[s3] / L, 1); }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         geo.setIndex(idx); geo.computeVertexNormals();
-        var mat = new THREE.MeshStandardMaterial({ map: sashTexture(kind, L, width, frontLen), roughness: 0.95, side: THREE.DoubleSide });
+        var mat = new THREE.MeshStandardMaterial({ map: sashTexture(kind, L, width, frontLen), roughness: 0.95, side: THREE.DoubleSide,
+            polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
         g.add(new THREE.Mesh(geo, mat));
         g.userData.tagPoint = pts.length ? pts[Math.round(pts.length * 0.35)].p.clone() : new THREE.Vector3(0, 0.1, 0.15);
         g.userData.normal = new THREE.Vector3(0, 0, 1);

@@ -507,17 +507,25 @@
             '<path d="M-10 -24 L-24 52 M10 -24 L24 52" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/>' +
             '<ellipse cx="0" cy="-14" rx="11" ry="9" fill="#d8b04a" stroke="#8a6a12" stroke-width="1.5"/></g>';
     }
+    // Sash centerline runs from the right shoulder (-90, -187) down to the left hip (100, 199).
+    // OA sash 44 wide (about 4 inches); merit badge sash 60 wide with three badges across.
+    var SASH_T = [-90, -187], SASH_B = [100, 199], SASH_LEN = 430.2, SASH_D = [190 / 430.2, 386 / 430.2], SASH_N = [386 / 430.2, -190 / 430.2];
+    function sashPoly(hw, mirror) {
+        var m = mirror ? -1 : 1, T = SASH_T, B = SASH_B, n = SASH_N;
+        var q = [[T[0] - n[0] * hw, T[1] - n[1] * hw], [T[0] + n[0] * hw, T[1] + n[1] * hw], [B[0] + n[0] * hw, B[1] + n[1] * hw], [B[0] - n[0] * hw, B[1] - n[1] * hw]];
+        return 'M' + q.map(function (v) { return (m * v[0]).toFixed(1) + ' ' + v[1].toFixed(1); }).join(' L') + ' Z';
+    }
     function sashFront(kind) {
-        // Sash centerline runs from the right shoulder (-90, -187) down to the left hip (100, 199); it is 44 wide (about 4 inches).
-        var c = kind === 'merit' ? '#4a5a30' : '#f4f1ea', s = '<g filter="url(#ug-soft)"><path d="M-109.7 -177.3 L-70.3 -196.7 L119.7 189.3 L80.3 208.7 Z" fill="' + c + '" stroke="rgba(0,0,0,.2)"/>';
-        var T = [-90, -187], len = 430.2, d = [190 / len, 386 / len], nv = [386 / len, -190 / len];
-        if (kind === 'merit') {
-            // Merit badges in two staggered columns, from the shoulder down
+        var merit = kind === 'merit', c = merit ? '#4a5a30' : '#f4f1ea', T = SASH_T, d = SASH_D, nv = SASH_N;
+        var s = '<g filter="url(#ug-soft)"><path d="' + sashPoly(merit ? 30 : 22) + '" fill="' + c + '" stroke="rgba(0,0,0,.2)"/>';
+        if (merit) {
+            // Merit badges three across, from the shoulder down
             var n = 0;
-            for (var k = 0; k < 10; k++) {
-                var a = 30 + k * 21, b = a + 10.5;
-                s += meritBadge(n++, T[0] + d[0] * a - nv[0] * 10.5, T[1] + d[1] * a - nv[1] * 10.5, 9.4);
-                s += meritBadge(n++, T[0] + d[0] * b + nv[0] * 10.5, T[1] + d[1] * b + nv[1] * 10.5, 9.4);
+            for (var k = 0; k < 13; k++) {
+                var a = 28 + k * 19;
+                for (var col = -1; col <= 1; col++) {
+                    s += meritBadge(n++, T[0] + d[0] * a + nv[0] * 19 * col, T[1] + d[1] * a + nv[1] * 19 * col, 8.6);
+                }
             }
             s += '</g>';
         } else {
@@ -528,8 +536,8 @@
         return s;
     }
     function sashBack(kind) {
-        var c = kind === 'merit' ? '#4a5a30' : '#f4f1ea';
-        return '<g filter="url(#ug-soft)"><path d="M70.3 -196.7 L109.7 -177.3 L-80.3 208.7 L-119.7 189.3 Z" fill="' + c + '" stroke="rgba(0,0,0,.2)"/></g>';
+        var merit = kind === 'merit';
+        return '<g filter="url(#ug-soft)"><path d="' + sashPoly(merit ? 30 : 22, true) + '" fill="' + (merit ? '#4a5a30' : '#f4f1ea') + '" stroke="rgba(0,0,0,.2)"/></g>';
     }
     function woodBadge() {
         return '<g filter="url(#ug-soft)"><path d="M-30 -78 Q-14 -10 -8 8 M30 -78 Q14 -10 8 8" stroke="#6b4a2a" stroke-width="2" fill="none"/>' +
